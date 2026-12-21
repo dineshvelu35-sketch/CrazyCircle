@@ -358,7 +358,10 @@ def main():
 
     # ---- crash scan ----
     log = adb("logcat", "-d")
-    crashes = [l for l in log.splitlines() if "FATAL EXCEPTION" in l or (f"Process: {PKG}" in l)]
+    # only crashes inside our own process count (uiautomator itself sometimes crashes mid-dump)
+    lines = log.splitlines()
+    crashes = [lines[i] for i, l in enumerate(lines) if "FATAL EXCEPTION" in l
+               and any(f"Process: {PKG}" in x for x in lines[i + 1:i + 4])]
     anr = [l for l in log.splitlines() if "ANR in " + PKG in l]
     step("no crashes in logcat", not crashes and not anr, "; ".join((crashes + anr)[:5]))
     if crashes:
