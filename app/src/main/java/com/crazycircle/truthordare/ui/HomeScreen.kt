@@ -90,13 +90,13 @@ fun HomeScreen(state: AppState, dark: Boolean, askAge: () -> Unit) {
                 Pill(stringResource(R.string.points, state.points), Ic.star, p.mint)
             }
             // resume
-            state.session?.let { s ->
+            state.saved.firstOrNull { !it.finished }?.let { g ->
                 Spacer(Modifier.height(14.dp))
                 ListCard(
                     icon = Ic.playTri, color = p.truth,
                     title = stringResource(R.string.resume_title),
-                    subtitle = stringResource(R.string.resume_sub, stringResource(AppState.modeName(s.mode)), s.round),
-                ) { state.tab = Tab.PLAY; state.showSetup = false; state.pickingMode = false; state.tool = Tool.NONE }
+                    subtitle = savedLine(g),
+                ) { state.resume(g.id) }
             }
             SectionTitle(stringResource(R.string.pick_mode)) {
                 Text(

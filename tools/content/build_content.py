@@ -68,6 +68,17 @@ def tfill(q, t):
     return tuple(out)
 
 
+TE_POST = re.compile(r"(?<=\S) (లాగా|లా|ని|కి|కు|తో)(?=[\s.,?!:]|$)")
+
+
+def te_attach(s):
+    """Telugu writes case markers joined to the word: రాజులా, "కొబ్బరికాయ"కి, కామెంటేటర్‌లాగా."""
+    def j(m):
+        prev = s[m.start() - 1]
+        return ("\u200c" if prev == "\u0c4d" else "") + m.group(1)
+    return TE_POST.sub(j, s)
+
+
 def fill(tpl, **kw):
     return tuple(tpl[i].format(**{k: v[i] for k, v in kw.items()}) for i in range(4))
 
@@ -93,7 +104,10 @@ def truths():
     wr = parse(PT.WOULD_RATHER)
     for (i, a), (j, b) in itertools.combinations(enumerate(wr), 2):
         tags = a["tags"] & b["tags"]
-        g["wr"].append(Item("truth", fill(PT.WOULD_RATHER_T, a=a["t"], b=b["t"]), tags,
+        qa, qb = list(a["t"]), list(b["t"])
+        qa[1], qb[1] = qa[1][:-2] + "தா", qb[1][:-2] + "தா"
+        qa[2], qb[2] = qa[2][:-1] + "మా", qb[2][:-1] + "మా"
+        g["wr"].append(Item("truth", fill(PT.WOULD_RATHER_T, a=qa, b=qb), tags,
                             max(a["lvl"], b["lvl"]), "fr", f"wr.{i}.{j}"))
     qs, topics = parse(PT.TOPIC_Q), parse(PT.TOPICS)
     for qi, q in enumerate(qs):
@@ -319,7 +333,7 @@ def main():
 
     for it in all_items:
         en = it.text[0]
-        it.text = (en[:1].upper() + en[1:],) + tuple(it.text[1:])
+        it.text = (en[:1].upper() + en[1:], it.text[1], te_attach(it.text[2]), it.text[3])
     errors = []
     for li, lang in enumerate(LANGS):
         seen = {}

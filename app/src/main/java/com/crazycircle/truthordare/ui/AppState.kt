@@ -10,6 +10,7 @@ import com.crazycircle.truthordare.data.Achievement
 import com.crazycircle.truthordare.data.CType
 import com.crazycircle.truthordare.data.Card
 import com.crazycircle.truthordare.data.Catalog
+import com.crazycircle.truthordare.data.Codec
 import com.crazycircle.truthordare.data.ContentRepo
 import com.crazycircle.truthordare.data.CustomChallenge
 import com.crazycircle.truthordare.data.HistoryEntry
@@ -20,12 +21,13 @@ import com.crazycircle.truthordare.data.Session
 import com.crazycircle.truthordare.data.Stat
 import com.crazycircle.truthordare.data.Store
 import com.crazycircle.truthordare.data.Streak
+import com.crazycircle.truthordare.data.TurnOrder
 import com.crazycircle.truthordare.util.Feedback
 import com.crazycircle.truthordare.util.Sfx
 import kotlin.random.Random
 
 enum class Tab { HOME, PLAY, REWARDS, SETTINGS }
-enum class Tool { NONE, WHEEL, BOTTLE, BOX, RAPID, WILD, MINI }
+enum class Tool { NONE, WHEEL, BOTTLE, BOX, RAPID, WILD, MINI, SCORES }
 
 /** Everything the screens read, as Compose state, plus the actions that change it. */
 class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo, val fx: Feedback) {
@@ -60,7 +62,10 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     var favourites by mutableStateOf(store.favourites)
     var history by mutableStateOf(store.history)
     var customs by mutableStateOf(store.customs)
-    var session by mutableStateOf(store.session)
+    var saved by mutableStateOf(store.sessions)
+    var session by mutableStateOf(saved.firstOrNull { it.id == store.currentSessionId })
+    /** Set when a solo game ends with a new best score, for the results screen. */
+    var newBest by mutableStateOf(false)
 
     /** A card shown outside a game (daily surprise, favourites, wheel results without a game). */
     var looseCard by mutableStateOf<Card?>(null)
@@ -121,37 +126,127 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     }
 
     // ---------- game ----------
-    fun startGame(mode: Mode, level: Level, players: List<String>) {
-        val names = players.map { it.trim() }.filter { it.isNotEmpty() }
-            .ifEmpty { listOf(ctx.getString(R.string.player_default, 1), ctx.getString(R.string.player_default, 2)) }
-        store.players = names
-        val s = Session(mode, level, names)
+    fun defaultNames(): List<String> =
+        listOf(ctx.getString(R.string.player_default, 1), ctx.getString(R.string.player_default, 2))
+
+    fun startGame(mode: Mode, level: Level, players: List<String>, order: TurnOrder, rounds: Int) {
+        val names = players.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { defaultNames() }
+        if (names.size > 1) store.players = names
+        store.order = order.id
+        store.rounds = rounds
+        val s = Session.start(System.currentTimeMillis(), mode, level, names, order, rounds, rnd)
         saveSession(s)
         showSetup = false
         pickingMode = false
         tool = Tool.NONE
         tab = Tab.PLAY
+        newBest = false
         fx.play(Sfx.POP)
     }
 
     fun quickPlay() {
-        val names = store.players.ifEmpty {
-            listOf(ctx.getString(R.string.player_default, 1), ctx.getString(R.string.player_default, 2))
-        }
-        startGame(Mode.CLASSIC, defaultLevel, names)
+        startGame(Mode.CLASSIC, defaultLevel, store.players.ifEmpty { defaultNames() }, TurnOrder.of(store.order), store.rounds)
     }
 
-    fun endGame() {
-        saveSession(null)
+    /** Leaves the game but keeps it in Saved games. */
+    fun saveAndExit() {
+        session = null
+        store.currentSessionId = -1
         tool = Tool.NONE
+        pickingMode = true
+    }
+
+    fun resume(id: Long) {
+        val s = saved.firstOrNull { it.id == id } ?: return
+        session = s
+        store.currentSessionId = s.id
+        tab = Tab.PLAY
+        tool = Tool.NONE
+        showSetup = false
+        pickingMode = false
+        fx.play(Sfx.POP)
+    }
+
+    fun deleteSaved(id: Long) {
+        saved = saved.filterNot { it.id == id }
+        store.sessions = saved
+        if (session?.id == id) { session = null; store.currentSessionId = -1 }
+    }
+
+    fun finishGame() {
+        val s = session ?: return
+        saveSession(s.copy(finished = true, card = null, revealed = true))
+        onFinished(s)
+    }
+
+    private fun onFinished(s: Session) {
+        newBest = false
+        if (s.solo) {
+            val score = s.players.firstOrNull()?.score ?: 0
+            if (score > 0 && score > store.stat(Stat.SOLO_BEST)) {
+                newBest = true
+                store.setStat(Stat.SOLO_BEST, score)
+                stats = store.stats()
+            }
+        }
+        fx.play(Sfx.FANFARE)
+        fx.buzz(80)
+    }
+
+    /** Closes the results screen; a finished game is not kept in Saved games. */
+    fun leaveResults() {
+        session?.let { deleteSaved(it.id) }
+        session = null
+        store.currentSessionId = -1
+        tab = Tab.HOME
+    }
+
+    fun rematch() {
+        val s = session ?: return
+        deleteSaved(s.id)
+        saveSession(s.rematch(System.currentTimeMillis(), rnd))
+        newBest = false
+        fx.play(Sfx.POP)
+    }
+
+    fun addPlayer(name: String) {
+        val s = session ?: return
+        if (s.players.size >= Session.MAX_PLAYERS) { toast = ctx.getString(R.string.max_players); return }
+        saveSession(s.addPlayer(name))
+    }
+
+    fun renamePlayer(id: Int, name: String) { session?.let { saveSession(it.renamePlayer(id, name)) } }
+
+    fun removePlayer(id: Int) {
+        val s = session ?: return
+        if (s.players.size <= 1) { toast = ctx.getString(R.string.need_one); return }
+        saveSession(s.removePlayer(id))
+    }
+
+    fun setOrder(order: TurnOrder) {
+        store.order = order.id
+        session?.let { saveSession(it.copy(order = order)) }
     }
 
     private fun saveSession(s: Session?) {
-        session = s
-        store.session = s
+        if (s == null) {
+            session = null
+            store.currentSessionId = -1
+            return
+        }
+        val stamped = s.copy(updated = System.currentTimeMillis())
+        session = stamped
+        saved = Codec.upsert(saved, stamped)
+        store.sessions = saved
+        store.currentSessionId = stamped.id
     }
 
-    /** Draws a card of [kind] for the current game (or as a loose card when no game is running). */
+    private fun advance(s: Session) {
+        val next = s.advance(rnd)
+        saveSession(next)
+        if (next.finished && !s.finished) onFinished(next)
+    }
+
     fun draw(kind: String, hidden: Boolean = false): Card? {
         val s = session
         val mode = s?.mode ?: Mode.CLASSIC
@@ -186,9 +281,16 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         return Card(c.typeOf(i).code, i)
     }
 
+    /** Bottle: lands on someone fair (not the current player, not anyone who already played this round). */
+    fun fairBottleIndex(): Int {
+        val s = session ?: return -1
+        val id = s.pickFair(rnd)
+        return s.players.indexOfFirst { it.id == id }
+    }
+
     fun setTurn(i: Int) {
         val s = session ?: return
-        if (i in s.players.indices) saveSession(s.copy(turn = i))
+        s.players.getOrNull(i)?.let { saveSession(s.setCurrent(it.id)) }
     }
 
     fun rapidDone(count: Int) {
@@ -198,6 +300,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
             store.points = points
             markActive()
         }
+        session?.let { advance(it.score(count * 5, count > 0)) }
     }
 
     fun reveal() {
@@ -210,18 +313,19 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         val card = s.card ?: return
         record(card, true)
         if (card.kind == "wild") applyWild(card.wild)
-        saveSession((session ?: s).nextTurn())
+        val now = session ?: s
+        advance(now.score(Points.forCard(card.kind), true))
     }
 
     fun skip(usePass: Boolean = false) {
         val s = session ?: return
         val card = s.card ?: return
         if (usePass && s.passes > 0) {
-            saveSession(s.copy(passes = s.passes - 1).nextTurn())
+            advance(s.copy(passes = s.passes - 1))
             return
         }
         record(card, false)
-        saveSession(s.nextTurn())
+        advance(s.score(0, false))
     }
 
     private fun applyWild(w: Int) {
@@ -352,7 +456,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     fun resetProgress() {
         store.resetProgress()
         points = 0; streak = Streak(); dailyDoneDay = -1; stats = store.stats(); unlocked = emptySet()
-        favourites = emptyList(); history = emptyList(); session = null
+        favourites = emptyList(); history = emptyList()
     }
 
     // ---------- settings ----------

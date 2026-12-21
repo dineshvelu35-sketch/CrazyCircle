@@ -231,12 +231,13 @@ fun BottleTool(state: AppState) {
     val p = pal()
     val s = state.session
     val fallback = (1..4).map { stringResource(R.string.player_default, it) }
-    val players = s?.players ?: state.store.players.ifEmpty { fallback }
+    val players = s?.players?.map { it.name } ?: state.store.players.ifEmpty { fallback }
     val n = players.size
     val rot = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var spinning by remember { mutableStateOf(false) }
     var picked by remember { mutableIntStateOf(-1) }
+    var lastPicked by remember { mutableIntStateOf(-1) }
     val tracker = remember { VelocityTracker() }
     var dragStart by remember { mutableStateOf(Offset.Zero) }
 
@@ -249,11 +250,24 @@ fun BottleTool(state: AppState) {
         spinning = true
         picked = -1
         state.fx.play(Sfx.WHOOSH)
+        // Aim for a fair player: never the one whose turn just was, never someone who already played this round.
+        val fair = if (s != null) state.fairBottleIndex() else -1
+        val target = if (fair in 0 until n) fair else {
+            var t = (0 until n).random()
+            if (n > 1 && t == lastPicked) t = (t + 1) % n
+            t
+        }
         scope.launch {
-            val turns = 720f + speed.coerceIn(0f, 6000f) * 0.35f + (0..359).random()
-            rot.animateTo(rot.value + dir * turns, tween((2400 + speed * 0.3f).toInt().coerceAtMost(4600), easing = SpinEase))
+            val seg = 360f / n
+            val now = ((rot.value % 360f) + 360f) % 360f
+            val want = target * seg + (kotlin.random.Random.nextFloat() - 0.5f) * 0.6f * seg
+            val spins = (2 + (speed / 1500f).toInt().coerceIn(0, 4)) * 360f
+            val dest = if (dir >= 0) rot.value + spins + ((want - now + 720f) % 360f)
+            else rot.value - spins - ((now - want + 720f) % 360f)
+            rot.animateTo(dest, tween((2400 + speed * 0.3f).toInt().coerceAtMost(4600), easing = SpinEase))
             spinning = false
             picked = bottlePlayer(rot.value, n)
+            lastPicked = picked
             state.bump(Stat.BOTTLE)
             state.checkAchievements()
             state.fx.play(Sfx.DING)
@@ -308,16 +322,31 @@ fun BottleTool(state: AppState) {
         }
         players.forEachIndexed { i, name ->
             val a = Math.toRadians(i * 360.0 / n)
-            val x = 160 + 138 * sin(a) - 46
-            val y = 160 - 138 * cos(a) - 16
             val on = i == picked
-            Box(
-                Modifier.offset(x = x.dp, y = y.dp).width(92.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (on) p.coral else p.surface)
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(name, color = if (on) Color.White else p.text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            if (n <= 10) {
+                val x = 160 + 138 * sin(a) - 46
+                val y = 160 - 138 * cos(a) - 16
+                Box(
+                    Modifier.offset(x = x.dp, y = y.dp).width(92.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (on) p.coral else p.surface)
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(name, color = if (on) Color.White else p.text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+            } else {
+                // many players: letter badges round the circle, the picked one in coral
+                val d = if (n > 20) 24 else 30
+                val x = 160 + 146 * sin(a) - d / 2.0
+                val y = 160 - 146 * cos(a) - d / 2.0
+                Box(Modifier.offset(x = x.dp, y = y.dp)) {
+                    if (on) {
+                        Box(Modifier.size(d.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.coral),
+                            contentAlignment = Alignment.Center) {
+                            Text(name.take(1).uppercase(), color = Color.White, style = MaterialTheme.typography.labelMedium)
+                        }
+                    } else Avatar(i, name, d)
+                }
             }
         }
     }

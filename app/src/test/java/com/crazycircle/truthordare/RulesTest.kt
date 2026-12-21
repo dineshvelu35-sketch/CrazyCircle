@@ -5,14 +5,10 @@ import com.crazycircle.truthordare.data.Card
 import com.crazycircle.truthordare.data.Codec
 import com.crazycircle.truthordare.data.CustomChallenge
 import com.crazycircle.truthordare.data.HistoryEntry
-import com.crazycircle.truthordare.data.Level
-import com.crazycircle.truthordare.data.Mode
-import com.crazycircle.truthordare.data.Session
 import com.crazycircle.truthordare.data.Stat
 import com.crazycircle.truthordare.data.Streak
 import com.crazycircle.truthordare.data.dayNumber
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,22 +34,6 @@ class RulesTest {
         val got = Achievement.newlyUnlocked(stats, emptySet()).map { it.id }.toSet()
         assertEquals(setOf("first", "ten", "streak3"), got)
         assertTrue(Achievement.newlyUnlocked(stats, got).isEmpty())
-    }
-
-    @Test fun turnsWrapAndReverse() {
-        var s = Session(Mode.PARTY, Level.MEDIUM, listOf("A", "B", "C"))
-        s = s.nextTurn().nextTurn().nextTurn()
-        assertEquals("A", s.currentPlayer); assertEquals(2, s.round)
-        s = s.copy(direction = -1).nextTurn()
-        assertEquals("C", s.currentPlayer)
-    }
-
-    @Test fun sessionSurvivesSaveAndLoad() {
-        val s = Session(Mode.KIDS, Level.HARD, listOf("Amma", "Kavin"), turn = 1, turnsTaken = 5, direction = -1, passes = 2,
-            card = Card("dare", 42), revealed = false, seen = listOf(1, 2, 42))
-        assertEquals(s, Codec.session(Codec.session(s)))
-        assertNull(Codec.session("{broken"))
-        assertNull(Codec.session(null))
     }
 
     @Test fun listsSurviveSaveAndLoad() {

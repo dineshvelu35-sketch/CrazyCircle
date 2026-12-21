@@ -10,40 +10,83 @@ data class HistoryEntry(val cardKey: String, val kind: String, val done: Boolean
 
 /** JSON encoding kept separate from SharedPreferences so it can be unit-tested. */
 object Codec {
-    fun session(s: Session): String = JSONObject().apply {
+    fun session(s: Session): String = sessionObj(s).toString()
+
+    fun sessionObj(s: Session): JSONObject = JSONObject().apply {
+        put("v", 2)
+        put("id", s.id)
         put("mode", s.mode.id)
         put("level", s.level.id)
-        put("players", JSONArray(s.players))
-        put("turn", s.turn)
-        put("taken", s.turnsTaken)
+        put("players", JSONArray().apply {
+            s.players.forEach {
+                put(JSONObject().put("id", it.id).put("n", it.name).put("s", it.score).put("d", it.done)
+                    .put("k", it.skipped).put("t", it.turns))
+            }
+        })
+        put("cur", s.current)
+        put("order", s.order.id)
+        put("round", s.round)
+        put("played", JSONArray(s.playedThisRound))
+        put("limit", s.roundLimit)
         put("dir", s.direction)
         put("passes", s.passes)
         put("revealed", s.revealed)
         put("seen", JSONArray(s.seen))
+        put("fin", s.finished)
+        put("at", s.updated)
         s.card?.let { put("card", card(it)) }
-    }.toString()
+    }
 
     fun session(json: String?): Session? = try {
-        if (json.isNullOrBlank()) null else {
-            val o = JSONObject(json)
-            val players = o.getJSONArray("players").let { a -> List(a.length()) { a.getString(it) } }
-            val seen = o.optJSONArray("seen")?.let { a -> List(a.length()) { a.getInt(it) } } ?: emptyList()
-            Session(
-                mode = Mode.of(o.getString("mode")),
-                level = Level.of(o.getInt("level")),
-                players = players.ifEmpty { listOf("1", "2") },
-                turn = o.optInt("turn"),
-                turnsTaken = o.optInt("taken"),
-                direction = if (o.optInt("dir", 1) < 0) -1 else 1,
-                passes = o.optInt("passes"),
-                card = o.optJSONObject("card")?.let { card(it) },
-                revealed = o.optBoolean("revealed", true),
-                seen = seen,
-            )
-        }
+        if (json.isNullOrBlank()) null else session(JSONObject(json))
     } catch (e: Exception) {
         null // a damaged save must never crash the app
     }
+
+    fun session(o: JSONObject): Session? = try {
+        val arr = o.getJSONArray("players")
+        val players = List(arr.length()) { i ->
+            val v = arr.get(i)
+            if (v is JSONObject) Player(v.getInt("id"), v.getString("n"), v.optInt("s"), v.optInt("d"), v.optInt("k"), v.optInt("t"))
+            else Player(i + 1, v.toString()) // version 1 saved plain names
+        }.ifEmpty { listOf(Player(1, "1")) }
+        val seen = o.optJSONArray("seen")?.let { a -> List(a.length()) { a.getInt(it) } } ?: emptyList()
+        val played = o.optJSONArray("played")?.let { a -> List(a.length()) { a.getInt(it) } } ?: emptyList()
+        val cur = if (o.has("cur")) o.getInt("cur") else players.getOrNull(o.optInt("turn"))?.id ?: players[0].id
+        Session(
+            id = o.optLong("id"),
+            mode = Mode.of(o.getString("mode")),
+            level = Level.of(o.getInt("level")),
+            players = players,
+            current = if (players.any { it.id == cur }) cur else players[0].id,
+            order = TurnOrder.of(o.optString("order")),
+            round = o.optInt("round", 1).coerceAtLeast(1),
+            playedThisRound = played,
+            roundLimit = o.optInt("limit"),
+            direction = if (o.optInt("dir", 1) < 0) -1 else 1,
+            passes = o.optInt("passes"),
+            card = o.optJSONObject("card")?.let { card(it) },
+            revealed = o.optBoolean("revealed", true),
+            seen = seen,
+            finished = o.optBoolean("fin"),
+            updated = o.optLong("at"),
+        )
+    } catch (e: Exception) {
+        null
+    }
+
+    fun sessions(list: List<Session>): String = JSONArray().apply { list.forEach { put(sessionObj(it)) } }.toString()
+
+    fun sessions(json: String?): List<Session> = try {
+        val a = JSONArray(json ?: "[]")
+        (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> session(o) } }
+    } catch (e: Exception) {
+        emptyList()
+    }
+
+    /** Puts [s] first in the saved list, replacing any older copy of the same game, keeping at most [max]. */
+    fun upsert(list: List<Session>, s: Session, max: Int = 8): List<Session> =
+        (listOf(s) + list.filter { it.id != s.id }).take(max)
 
     fun card(c: Card): JSONObject = JSONObject().apply {
         put("k", c.kind); put("i", c.index); put("c", c.customId); put("w", c.wild)
@@ -121,6 +164,12 @@ class Store(ctx: Context) {
     var adultOk: Boolean
         get() = prefs.getBoolean("adult_ok", false)
         set(v) = prefs.edit().putBoolean("adult_ok", v).apply()
+    var order: String
+        get() = prefs.getString("order", "order") ?: "order"
+        set(v) = prefs.edit().putString("order", v).apply()
+    var rounds: Int
+        get() = prefs.getInt("rounds", 0)
+        set(v) = prefs.edit().putInt("rounds", v).apply()
     var players: List<String>
         get() = Codec.stringList(prefs.getString("players", null))
         set(v) = prefs.edit().putString("players", Codec.stringList(v)).apply()
@@ -141,7 +190,7 @@ class Store(ctx: Context) {
     fun setStat(name: String, v: Int) = prefs.edit().putInt("stat_$name", v).apply()
     fun stats(): Map<String, Int> = listOf(
         Stat.COMPLETED, Stat.SKIPPED, Stat.TRUTHS, Stat.DARES, Stat.FUNNIES, Stat.MINIS, Stat.WHEEL,
-        Stat.BOTTLE, Stat.BOX, Stat.RAPID_BEST, Stat.CUSTOMS, Stat.DAILY,
+        Stat.BOTTLE, Stat.BOX, Stat.RAPID_BEST, Stat.CUSTOMS, Stat.DAILY, Stat.SOLO_BEST,
     ).associateWith { stat(it) } + (Stat.STREAK_BEST to streak.best)
 
     var unlocked: Set<String>
@@ -160,16 +209,27 @@ class Store(ctx: Context) {
         get() = Codec.customs(prefs.getString("customs", null))
         set(v) = prefs.edit().putString("customs", Codec.customs(v)).apply()
 
-    var session: Session?
-        get() = Codec.session(prefs.getString("session", null))
-        set(v) {
-            if (v == null) prefs.edit().remove("session").apply()
-            else prefs.edit().putString("session", Codec.session(v)).apply()
+    /** Saved games, newest first. A version 1 single save is moved in on first read. */
+    var sessions: List<Session>
+        get() {
+            val list = Codec.sessions(prefs.getString("sessions", null))
+            val old = prefs.getString("session", null)
+            if (old != null) {
+                val migrated = Codec.session(old)?.let { Codec.upsert(list, it.copy(id = 1L)) } ?: list
+                prefs.edit().remove("session").putString("sessions", Codec.sessions(migrated)).apply()
+                return migrated
+            }
+            return list
         }
+        set(v) = prefs.edit().putString("sessions", Codec.sessions(v)).apply()
+
+    var currentSessionId: Long
+        get() = prefs.getLong("current_session", -1)
+        set(v) = prefs.edit().putLong("current_session", v).apply()
 
     fun resetProgress() {
         val keep = listOf("theme", "lang", "sound", "vibration", "reminder", "reminder_hour", "timer", "level",
-            "adult_ok", "players", "customs")
+            "adult_ok", "players", "customs", "order", "rounds", "sessions", "current_session")
         val e = prefs.edit()
         prefs.all.keys.filter { it !in keep }.forEach { e.remove(it) }
         e.apply()
