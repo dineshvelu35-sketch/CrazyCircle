@@ -95,6 +95,7 @@
     <string name="bottle_hint">बोतल को झटके से घुमाओ</string>
     <string name="bottle_points">बोतल ने चुना: %s</string>
     <string name="box_hint">डिब्बा खोलने के लिए टैप करें</string>
+    <string name="open_box">डिब्बा खोलो</string>
     <string name="open_another">एक और खोलो</string>
     <string name="rapid_intro">60 सेकंड में जितने हो सकें जवाब दो। सोचना मना है!</string>
     <string name="rapid_start">राउंड शुरू करें</string>
@@ -122,7 +123,6 @@
     <string name="points">%d अंक</string>
     <string name="streak_current">मौजूदा सिलसिला</string>
     <string name="streak_best">सबसे लंबा सिलसिला</string>
-    <string name="days_count">%d दिन</string>
     <string name="stat_completed">पूरी की गई चुनौतियाँ</string>
     <string name="stat_skipped">छोड़ी गईं</string>
     <string name="stat_daily">पूरी की गई रोज़ की चुनौतियाँ</string>
@@ -230,4 +230,8 @@
     <string name="lang_ta">தமிழ்</string>
     <string name="lang_te">తెలుగు</string>
     <string name="lang_hi">हिन्दी</string>
+    <plurals name="days_count">
+        <item quantity="one">%d दिन</item>
+        <item quantity="other">%d दिन</item>
+    </plurals>
 </resources>

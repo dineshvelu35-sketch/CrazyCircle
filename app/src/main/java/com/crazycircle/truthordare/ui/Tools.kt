@@ -401,7 +401,7 @@ fun BoxTool(state: AppState) {
         }
     } else if (!busy) {
         Spacer(Modifier.height(10.dp))
-        PrimaryButton(stringResource(R.string.tool_box), Modifier.fillMaxWidth(), Ic.gift) { open() }
+        PrimaryButton(stringResource(R.string.open_box), Modifier.fillMaxWidth(), Ic.gift) { open() }
     }
     ResultArea(state)
 }

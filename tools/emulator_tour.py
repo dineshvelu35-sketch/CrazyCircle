@@ -210,7 +210,7 @@ def main():
     expect("bottle gives a card", ["Completed"], scroll=3)
     tap("Completed", scroll=3, exact=True)
     back()
-    tool("Mystery box", "Mystery box", 4.0, ["Completed"], "10_box")
+    tool("Mystery box", "mystery box", 4.0, ["Completed"], "10_box")
     tap("Completed", scroll=3, exact=True)
     back()
     tool("Wild cards", "Draw a card", 1.5, ["Completed", "WILD CARD"], "11_wild")
@@ -223,8 +223,9 @@ def main():
     back()
 
     # ---- save and resume ----
+    tap("Play", scroll=0, exact=True)
     top()
-    tap("Dare", scroll=0, exact=True)
+    tap("Dare", scroll=0, exact=True, wait=2.5)
     adb("shell", "am", "force-stop", PKG)
     launch()
     expect("resume card after restart", ["Resume your game"], "14_resume", scroll=2)
@@ -252,7 +253,7 @@ def main():
     tap("Change mode", scroll=0)
     tap("Custom", scroll=5, exact=True)
     tap("Start game", scroll=3)
-    tap("Truth", scroll=0, exact=True)
+    tap("Truth", scroll=0, exact=True, wait=0.2)
     expect("custom mode asks for challenges first", ["Add a few of your own"])
 
     # ---- settings: my challenges ----

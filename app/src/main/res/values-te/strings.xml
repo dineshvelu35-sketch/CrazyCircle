@@ -95,6 +95,7 @@
     <string name="bottle_hint">బాటిల్‌ని విదిలించి తిప్పండి</string>
     <string name="bottle_points">బాటిల్ చూపించింది: %s</string>
     <string name="box_hint">బాక్స్ తెరవడానికి తాకండి</string>
+    <string name="open_box">బాక్స్ తెరవండి</string>
     <string name="open_another">ఇంకోటి తెరవండి</string>
     <string name="rapid_intro">60 సెకన్లలో వీలైనన్నింటికి జవాబు చెప్పండి. ఆలోచించకూడదు!</string>
     <string name="rapid_start">రౌండ్ మొదలుపెట్టండి</string>
@@ -122,7 +123,6 @@
     <string name="points">%d పాయింట్లు</string>
     <string name="streak_current">ప్రస్తుత వరుస</string>
     <string name="streak_best">బెస్ట్ వరుస</string>
-    <string name="days_count">%d రోజులు</string>
     <string name="stat_completed">పూర్తి చేసిన సవాళ్లు</string>
     <string name="stat_skipped">స్కిప్ చేసినవి</string>
     <string name="stat_daily">పూర్తి చేసిన రోజువారీ సవాళ్లు</string>
@@ -230,4 +230,8 @@
     <string name="lang_ta">தமிழ்</string>
     <string name="lang_te">తెలుగు</string>
     <string name="lang_hi">हिन्दी</string>
+    <plurals name="days_count">
+        <item quantity="one">%d రోజు</item>
+        <item quantity="other">%d రోజులు</item>
+    </plurals>
 </resources>

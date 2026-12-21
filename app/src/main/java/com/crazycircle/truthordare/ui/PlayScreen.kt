@@ -3,7 +3,6 @@ package com.crazycircle.truthordare.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -171,7 +170,7 @@ fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick
             .semantics { contentDescription = text + if (selected) " selected" else "" },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (selected) p.onPrimary else p.text, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+        FitText(text, MaterialTheme.typography.labelLarge, if (selected) p.onPrimary else p.text)
     }
 }
 
@@ -251,23 +250,25 @@ val TOOLS = listOf(
 fun ToolRow(state: AppState) {
     val p = pal()
     val surprise = stringResource(R.string.surprise_hint)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        TOOLS.forEachIndexed { i, t ->
-            val color: Color = p.tiles[(i + 2) % p.tiles.size]
-            Column(
-                Modifier.width(104.dp).clip(RoundedCornerShape(18.dp)).background(color)
-                    .clickable {
-                        if (t.tool == null) {
-                            state.toast = surprise
-                            state.tool = listOf(Tool.WHEEL, Tool.BOTTLE, Tool.BOX, Tool.WILD, Tool.MINI, Tool.RAPID).random()
-                        } else state.tool = t.tool
-                        state.fx.play(Sfx.WHOOSH)
-                    }
-                    .padding(12.dp),
-            ) {
-                Icon(t.icon, null, tint = p.onTile, modifier = Modifier.size(26.dp))
-                Spacer(Modifier.height(10.dp))
-                Text(stringResource(t.label), color = p.onTile, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+    TOOLS.chunked(3).forEachIndexed { r, row ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            row.forEachIndexed { c, t ->
+                val color: Color = p.tiles[(r * 3 + c + 2) % p.tiles.size]
+                Column(
+                    Modifier.weight(1f).heightIn(min = 92.dp).clip(RoundedCornerShape(18.dp)).background(color)
+                        .clickable {
+                            if (t.tool == null) {
+                                state.toast = surprise
+                                state.tool = listOf(Tool.WHEEL, Tool.BOTTLE, Tool.BOX, Tool.WILD, Tool.MINI, Tool.RAPID).random()
+                            } else state.tool = t.tool
+                            state.fx.play(Sfx.WHOOSH)
+                        }
+                        .padding(12.dp),
+                ) {
+                    Icon(t.icon, null, tint = p.onTile, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text(stringResource(t.label), color = p.onTile, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                }
             }
         }
     }

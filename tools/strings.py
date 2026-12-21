@@ -11,7 +11,7 @@ S = [
 ("hero_title", "Ready, set, let's laugh!", "ரெடியா? சிரிக்கலாம் வாங்க!", "రెడీనా? నవ్వుకుందాం రండి!", "तैयार? चलो, हँसते हैं!"),
 ("hero_sub", "Gather everyone and pass the phone around.", "எல்லோரையும் கூப்பிடுங்க, போனைச் சுற்றி விடுங்க.", "అందరినీ పిలవండి, ఫోన్ చేతులు మారనివ్వండి.", "सबको बुलाओ और फ़ोन घुमाओ।"),
 ("quick_play", "Quick play", "உடனே விளையாடு", "వెంటనే ఆడండి", "झटपट खेलें"),
-("pick_mode", "Pick a game mode", "விளையாட்டு வகையைத் தேர்ந்தெடுங்க", "గేమ్ మోడ్ ఎంచుకోండి", "खेल का मोड चुनें"),
+("pick_mode", "Pick a game mode", "விளையாட்டு வகை", "గేమ్ మోడ్ ఎంచుకోండి", "खेल का मोड चुनें"),
 ("all_modes", "See all 15", "15-ம் பாருங்க", "మొత్తం 15 చూడండి", "सभी 15 देखें"),
 ("daily_title", "Today's challenge", "இன்றைய சவால்", "ఈరోజు సవాలు", "आज की चुनौती"),
 ("daily_done", "Done", "முடிஞ்சது", "అయిపోయింది", "हो गया"),
@@ -99,6 +99,7 @@ S = [
 ("bottle_hint", "Flick the bottle to spin it", "பாட்டிலைச் சுண்டி விடுங்க", "బాటిల్‌ని విదిలించి తిప్పండి", "बोतल को झटके से घुमाओ"),
 ("bottle_points", "The bottle picked: %s", "பாட்டில் காட்டியது: %s", "బాటిల్ చూపించింది: %s", "बोतल ने चुना: %s"),
 ("box_hint", "Tap the box to open it", "பெட்டியைத் திறக்கத் தட்டுங்க", "బాక్స్ తెరవడానికి తాకండి", "डिब्बा खोलने के लिए टैप करें"),
+("open_box", "Open the box", "பெட்டியைத் திற", "బాక్స్ తెరవండి", "डिब्बा खोलो"),
 ("open_another", "Open another", "இன்னொன்றைத் திற", "ఇంకోటి తెరవండి", "एक और खोलो"),
 ("rapid_intro", "Answer as many as you can in 60 seconds. No thinking allowed!", "60 விநாடிகளில் முடிந்தவரை பதில் சொல்லுங்க. யோசிக்கக் கூடாது!", "60 సెకన్లలో వీలైనన్నింటికి జవాబు చెప్పండి. ఆలోచించకూడదు!", "60 सेकंड में जितने हो सकें जवाब दो। सोचना मना है!"),
 ("rapid_start", "Start round", "சுற்றைத் தொடங்கு", "రౌండ్ మొదలుపెట్టండి", "राउंड शुरू करें"),
@@ -126,7 +127,6 @@ S = [
 ("points", "%d points", "%d புள்ளிகள்", "%d పాయింట్లు", "%d अंक"),
 ("streak_current", "Current streak", "இப்போதைய தொடர்ச்சி", "ప్రస్తుత వరుస", "मौजूदा सिलसिला"),
 ("streak_best", "Best streak", "சிறந்த தொடர்ச்சி", "బెస్ట్ వరుస", "सबसे लंबा सिलसिला"),
-("days_count", "%d days", "%d நாட்கள்", "%d రోజులు", "%d दिन"),
 ("stat_completed", "Challenges completed", "முடித்த சவால்கள்", "పూర్తి చేసిన సవాళ్లు", "पूरी की गई चुनौतियाँ"),
 ("stat_skipped", "Skipped", "தவிர்த்தவை", "స్కిప్ చేసినవి", "छोड़ी गईं"),
 ("stat_daily", "Daily challenges done", "முடித்த தினசரிச் சவால்கள்", "పూర్తి చేసిన రోజువారీ సవాళ్లు", "पूरी की गई रोज़ की चुनौतियाँ"),
@@ -237,6 +237,12 @@ S = [
 ]
 
 
+# quantity strings: key, (one, other) per language
+PLURALS = [
+    ("days_count", ("%d day", "%d days"), ("%d நாள்", "%d நாட்கள்"), ("%d రోజు", "%d రోజులు"), ("%d दिन", "%d दिन")),
+]
+
+
 def esc(s):
     s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     s = s.replace("\\", "\\\\").replace("'", "\\'").replace('"', '\\"')
@@ -261,6 +267,10 @@ def main(root):
                 # every language must keep the same placeholders
                 assert sorted(re.findall(r"%\d?\$?[sd]", txt)) == sorted(re.findall(r"%\d?\$?[sd]", r[1])), r[0]
                 f.write(f'    <string name="{r[0]}">{esc(txt)}</string>\n')
+            for pl in PLURALS:
+                one, other = pl[i + 1]
+                f.write(f'    <plurals name="{pl[0]}">\n        <item quantity="one">{esc(one)}</item>\n'
+                        f'        <item quantity="other">{esc(other)}</item>\n    </plurals>\n')
             f.write("</resources>\n")
     print(len(S), "strings x 4 languages")
 

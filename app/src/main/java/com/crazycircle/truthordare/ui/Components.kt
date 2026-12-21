@@ -42,6 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -179,7 +182,7 @@ fun Tile(
         ) { Icon(icon, null, tint = p.onTile, modifier = Modifier.size(20.dp)) }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = p.onTile, style = MaterialTheme.typography.labelLarge, maxLines = 2)
+            FitText(title, MaterialTheme.typography.labelLarge, p.onTile)
             if (subtitle != null) {
                 Text(subtitle, color = p.onTile.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium, maxLines = 2)
             }
@@ -388,3 +391,21 @@ fun Divider() {
 
 @Composable
 fun outlineBorder(): BorderStroke = BorderStroke(1.dp, pal().outline)
+
+/** One line of text that shrinks (down to [minSize]) instead of breaking a word in two. */
+@Composable
+fun FitText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, minSize: TextUnit = 11.sp) {
+    var size by remember(text, style) { mutableStateOf(style.fontSize) }
+    var ready by remember(text, style) { mutableStateOf(false) }
+    Text(
+        text,
+        modifier.drawWithContent { if (ready) drawContent() },
+        color = color,
+        style = style.copy(fontSize = size, lineHeight = size * 1.25f),
+        maxLines = 1,
+        softWrap = false,
+        onTextLayout = { r ->
+            if (r.hasVisualOverflow && size > minSize) size = (size.value - 1f).sp else ready = true
+        },
+    )
+}

@@ -237,7 +237,10 @@ private fun SwitchRow(icon: ImageVector, title: String, on: Boolean, sub: String
         }
         Switch(
             checked = on, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = p.primary, checkedThumbColor = p.onPrimary),
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = p.primary, checkedThumbColor = p.onPrimary,
+                uncheckedTrackColor = p.surface2, uncheckedThumbColor = p.muted, uncheckedBorderColor = p.muted,
+            ),
         )
     }
 }

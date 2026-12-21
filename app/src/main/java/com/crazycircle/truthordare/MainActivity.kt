@@ -240,7 +240,7 @@ private fun BottomNav(state: AppState) {
                 ) {
                     Icon(icon, null, tint = p.text, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.height(3.dp))
-                    Text(text, color = p.text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
+                    com.crazycircle.truthordare.ui.FitText(text, MaterialTheme.typography.labelMedium, p.text)
                 }
             }
         }
@@ -255,7 +255,7 @@ private fun ToastHost(state: AppState, modifier: Modifier) {
     if (msg != null) last = msg
     LaunchedEffect(msg) {
         if (msg != null) {
-            delay(2400)
+            delay(3500)
             if (state.toast == msg) state.toast = null
         }
     }

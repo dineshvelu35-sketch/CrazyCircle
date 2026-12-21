@@ -7,7 +7,7 @@
     <string name="hero_title">ரெடியா? சிரிக்கலாம் வாங்க!</string>
     <string name="hero_sub">எல்லோரையும் கூப்பிடுங்க, போனைச் சுற்றி விடுங்க.</string>
     <string name="quick_play">உடனே விளையாடு</string>
-    <string name="pick_mode">விளையாட்டு வகையைத் தேர்ந்தெடுங்க</string>
+    <string name="pick_mode">விளையாட்டு வகை</string>
     <string name="all_modes">15-ம் பாருங்க</string>
     <string name="daily_title">இன்றைய சவால்</string>
     <string name="daily_done">முடிஞ்சது</string>
@@ -95,6 +95,7 @@
     <string name="bottle_hint">பாட்டிலைச் சுண்டி விடுங்க</string>
     <string name="bottle_points">பாட்டில் காட்டியது: %s</string>
     <string name="box_hint">பெட்டியைத் திறக்கத் தட்டுங்க</string>
+    <string name="open_box">பெட்டியைத் திற</string>
     <string name="open_another">இன்னொன்றைத் திற</string>
     <string name="rapid_intro">60 விநாடிகளில் முடிந்தவரை பதில் சொல்லுங்க. யோசிக்கக் கூடாது!</string>
     <string name="rapid_start">சுற்றைத் தொடங்கு</string>
@@ -122,7 +123,6 @@
     <string name="points">%d புள்ளிகள்</string>
     <string name="streak_current">இப்போதைய தொடர்ச்சி</string>
     <string name="streak_best">சிறந்த தொடர்ச்சி</string>
-    <string name="days_count">%d நாட்கள்</string>
     <string name="stat_completed">முடித்த சவால்கள்</string>
     <string name="stat_skipped">தவிர்த்தவை</string>
     <string name="stat_daily">முடித்த தினசரிச் சவால்கள்</string>
@@ -230,4 +230,8 @@
     <string name="lang_ta">தமிழ்</string>
     <string name="lang_te">తెలుగు</string>
     <string name="lang_hi">हिन्दी</string>
+    <plurals name="days_count">
+        <item quantity="one">%d நாள்</item>
+        <item quantity="other">%d நாட்கள்</item>
+    </plurals>
 </resources>

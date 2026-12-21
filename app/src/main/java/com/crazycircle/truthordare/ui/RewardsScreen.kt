@@ -41,6 +41,9 @@ import com.crazycircle.truthordare.data.Stat
 fun RewardsScreen(state: AppState) {
     val p = pal()
     var section by remember { mutableIntStateOf(0) }
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    val cur = state.streak.shown(state.today)
+    val best = state.streak.best
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(stringResource(R.string.rewards_title))
         Column(Modifier.padding(horizontal = 20.dp)) {
@@ -60,9 +63,9 @@ fun RewardsScreen(state: AppState) {
             Spacer(Modifier.height(10.dp))
             // stats as a plain list
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.outline, RoundedCornerShape(20.dp))) {
-                StatRow(Ic.flame, stringResource(R.string.streak_current), stringResource(R.string.days_count, state.streak.shown(state.today)))
+                StatRow(Ic.flame, stringResource(R.string.streak_current), res.getQuantityString(R.plurals.days_count, cur, cur))
                 Divider()
-                StatRow(Ic.star, stringResource(R.string.streak_best), stringResource(R.string.days_count, state.streak.best))
+                StatRow(Ic.star, stringResource(R.string.streak_best), res.getQuantityString(R.plurals.days_count, best, best))
                 Divider()
                 StatRow(Ic.check, stringResource(R.string.stat_completed), (state.stats[Stat.COMPLETED] ?: 0).toString())
                 Divider()

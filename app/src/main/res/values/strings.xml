@@ -96,6 +96,7 @@
     <string name="bottle_hint">Flick the bottle to spin it</string>
     <string name="bottle_points">The bottle picked: %s</string>
     <string name="box_hint">Tap the box to open it</string>
+    <string name="open_box">Open the box</string>
     <string name="open_another">Open another</string>
     <string name="rapid_intro">Answer as many as you can in 60 seconds. No thinking allowed!</string>
     <string name="rapid_start">Start round</string>
@@ -123,7 +124,6 @@
     <string name="points">%d points</string>
     <string name="streak_current">Current streak</string>
     <string name="streak_best">Best streak</string>
-    <string name="days_count">%d days</string>
     <string name="stat_completed">Challenges completed</string>
     <string name="stat_skipped">Skipped</string>
     <string name="stat_daily">Daily challenges done</string>
@@ -231,4 +231,8 @@
     <string name="lang_ta">தமிழ்</string>
     <string name="lang_te">తెలుగు</string>
     <string name="lang_hi">हिन्दी</string>
+    <plurals name="days_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
 </resources>
