@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- forceDarkAllowed=false stops Android 10+ from auto-inverting our colours (the theme inversion bug). -->
+    <style name="Theme.CrazyCircle" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/midnight_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

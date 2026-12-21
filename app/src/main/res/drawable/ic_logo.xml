@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- CrazyCircle logo (user-supplied artwork redrawn as vectors): coral C, winking face, orchid star. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp" android:height="72dp" android:viewportWidth="76" android:viewportHeight="76">
+  <group android:translateX="-16" android:translateY="-16">
+    <path android:pathData="M68.71,34.08 A26,26 0 1,0 68.71,73.92" android:strokeColor="#E0606E" android:strokeWidth="12" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M30.93,71.68 A27.5,27.5 0 0,1 36.23,31.47" android:strokeColor="#F5A680" android:strokeWidth="3" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M37,54 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0 Z" android:fillColor="#F4C84F" android:strokeColor="#1A181E" android:strokeWidth="2"/>
+    <path android:pathData="M44.9,50 a1.6,2.4 0 1,0 3.2,0 a1.6,2.4 0 1,0 -3.2,0 Z" android:fillColor="#1A181E"/>
+    <path android:pathData="M54.5,50.5 Q57.5,47.6 60.5,50.5" android:strokeColor="#1A181E" android:strokeWidth="2" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M44,57 Q52.5,65 61,56" android:strokeColor="#1A181E" android:strokeWidth="2.2" android:strokeLineCap="round" android:fillColor="#00000000"/>
+    <path android:pathData="M80,33 Q81.2,40.8 89,42 Q81.2,43.2 80,51 Q78.8,43.2 71,42 Q78.8,40.8 80,33 Z" android:fillColor="#B04FD6" android:strokeColor="#5B2378" android:strokeWidth="1"/>
+  </group>
+</vector>

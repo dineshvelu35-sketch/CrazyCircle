@@ -1,0 +1,128 @@
+name: Android build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Content is up to date and passes its own checks
+        run: |
+          python3 tools/content/build_content.py > content_report.txt
+          python3 tools/strings.py
+          git diff --exit-code -- app/src/main/assets/content app/src/main/res
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Shared CI debug key (so new builds install over old ones)
+        run: mkdir -p ~/.android && cp ci/debug.keystore ~/.android/debug.keystore
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon --stacktrace testDebugUnitTest 2>&1 | tee -a build.log
+
+      - name: Unit test summary
+        if: always()
+        run: |
+          python3 - <<'PY' | tee unit_tests.txt
+          import glob, xml.etree.ElementTree as ET
+          total = fail = err = 0
+          for f in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+              r = ET.parse(f).getroot()
+              t, fl, e = (int(r.get(k, 0)) for k in ("tests", "failures", "errors"))
+              total += t; fail += fl; err += e
+              print(f"{r.get('name')}: {t} tests, {fl} failures, {e} errors")
+              for case in r.iter("testcase"):
+                  bad = case.find("failure") if case.find("failure") is not None else case.find("error")
+                  print(f"  {'FAIL' if bad is not None else 'ok  '} {case.get('name')}")
+                  if bad is not None:
+                      print("     ", (bad.get("message") or "")[:400])
+          print(f"TOTAL: {total} tests, {fail} failures, {err} errors")
+          PY
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug 2>&1 | tee -a build.log
+
+      - name: Build release bundle (unsigned, for Play later)
+        run: ./gradlew --no-daemon bundleRelease 2>&1 | tee -a build.log
+
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk out/CrazyCircle-debug.apk 2>/dev/null || true
+          cp app/build/outputs/bundle/release/app-release.aab out/CrazyCircle-release-unsigned.aab 2>/dev/null || true
+          cp unit_tests.txt content_report.txt out/ 2>/dev/null || true
+          grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > out/build_errors.txt || true
+          tail -c 60000 build.log > out/build_tail.log || true
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-out
+          path: out/
+
+      - name: Publish the failure log to the builds branch
+        if: failure()
+        run: |
+          cd out
+          git init -q -b builds
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          echo "FAILED build, commit ${GITHUB_SHA}, run ${GITHUB_RUN_ID}" > BUILD.txt
+          git add -A && git commit -qm "failed build ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" builds
+
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: build-out
+          path: out
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: python3 -m pip install --quiet pillow
+      - name: Walk through every feature offline
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb shell cmd connectivity airplane-mode enable || true
+            adb shell svc wifi disable; adb shell svc data disable
+            adb shell settings put system screen_off_timeout 1800000
+            adb install -r out/CrazyCircle-debug.apk
+            OUT=out/screenshots python3 tools/emulator_tour.py > out/emulator_tour.log 2>&1; rc=$?; cat out/emulator_tour.log; adb logcat -d > out/logcat.txt; exit $rc
+
+      - name: Publish APK, logs and screenshots to the builds branch
+        if: always()
+        run: |
+          cd out
+          git init -q -b builds
+          git config user.name "ci"; git config user.email "ci@users.noreply.github.com"
+          echo "commit ${GITHUB_SHA}, run ${GITHUB_RUN_ID}" > BUILD.txt
+          git add -A && git commit -qm "build ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" builds

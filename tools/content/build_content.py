@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Builds CrazyCircle's offline challenge files from the hand-written pools.
+
+Writes app/src/main/assets/content/{meta.tsv,en.txt,ta.txt,te.txt,hi.txt} (one challenge per line,
+same line number in every file) and docs/CONTENT_REPORT.md. Fails if a count is off, a line repeats
+in any language, a placeholder is left over, or an unsafe word slips in.
+
+meta.tsv columns: type, level (1-3), tag bitmask, flags (f = fits Funny mode, r = fits Rapid Fire), key
+"""
+import itertools, os, random, re, sys
+from collections import Counter, defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import p_truth as PT, p_dare as PD, p_daily as PY  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+OUT = os.path.join(ROOT, "app", "src", "main", "assets", "content")
+LANGS = ("en", "ta", "te", "hi")
+TARGET = {"truth": 5000, "dare": 5000, "funny": 2000, "mini": 2000, "daily": 3650}
+
+BITS = {c: 1 << i for i, c in enumerate("KFTCHRLPXOV")}
+GEN = set("KFTCHRPXOV")
+ADULT = GEN - {"K"}
+
+
+def tagset(s):
+    s = s.strip()
+    out = set()
+    if "*" in s:
+        out |= GEN
+    if "A" in s:
+        out |= ADULT
+    out |= {c for c in s if c in BITS}
+    return out
+
+
+def parse(block, cols=4):
+    rows = []
+    for line in block.strip().splitlines():
+        parts = [p.strip() for p in line.split(" | ")]
+        if len(parts) < cols:
+            raise SystemExit(f"bad line: {line}")
+        texts = parts[:4]
+        tags, flags, lvl = GEN, "", 1
+        if len(parts) >= 5:
+            t = parts[4].split(",")
+            tags = tagset(t[0])
+            flags = t[1] if len(t) > 1 else ""
+        if len(parts) >= 6:
+            lvl = int(parts[5])
+        hio = parts[6] if len(parts) >= 7 else None
+        rows.append({"t": texts, "tags": tags, "flags": flags, "lvl": lvl, "hio": hio})
+    return rows
+
+
+def tfill(q, t):
+    """Put a topic into a question. Hindi and Telugu take the oblique form before postpositions;
+    quoted slots and {td} keep the plain form."""
+    out = []
+    for k in range(4):
+        tpl, direct = q["t"][k], t["t"][k]
+        obl = direct
+        if k == 3 and t.get("hio"):
+            obl = t["hio"]
+        elif k == 2:
+            obl = re.sub("లు$", "ల", direct)
+        out.append(tpl.replace('"{t}"', '"' + direct + '"').replace("{td}", direct).replace("{t}", obl))
+    return tuple(out)
+
+
+def fill(tpl, **kw):
+    return tuple(tpl[i].format(**{k: v[i] for k, v in kw.items()}) for i in range(4))
+
+
+def mask(tags):
+    m = 0
+    for c in tags:
+        m |= BITS[c]
+    return m
+
+
+class Item:
+    __slots__ = ("type", "text", "tags", "lvl", "flags", "key", "special", "grp")
+
+    def __init__(self, typ, text, tags, lvl, flags, key):
+        self.type, self.text, self.tags, self.lvl, self.flags, self.key = typ, text, tags, lvl, flags, key
+        self.special = tags != GEN and tags != ADULT  # narrower than "everyone": keep these first
+
+
+# ---------------- truths ----------------
+def truths():
+    g = defaultdict(list)
+    wr = parse(PT.WOULD_RATHER)
+    for (i, a), (j, b) in itertools.combinations(enumerate(wr), 2):
+        tags = a["tags"] & b["tags"]
+        g["wr"].append(Item("truth", fill(PT.WOULD_RATHER_T, a=a["t"], b=b["t"]), tags,
+                            max(a["lvl"], b["lvl"]), "fr", f"wr.{i}.{j}"))
+    qs, topics = parse(PT.TOPIC_Q), parse(PT.TOPICS)
+    for qi, q in enumerate(qs):
+        for ti, t in enumerate(topics):
+            person, couple = "p" in t["flags"], "L" in t["tags"]
+            if person and "n" in q["flags"]:
+                continue
+            if couple and "c" in q["flags"]:
+                continue
+            tags = q["tags"] & t["tags"]
+            if not tags:
+                continue
+            g["topic"].append(Item("truth", tfill(q, t),
+                                   tags, max(q["lvl"], t["lvl"]), "", f"tq.{qi}.{ti}"))
+    for ti, t in enumerate(parse(PT.MOST_LIKELY)):
+        g["likely"].append(Item("truth", fill(PT.MOST_LIKELY_T, t=t["t"]), t["tags"], 1, "f", f"ml.{ti}"))
+    pools = {"FOODS": parse(PT.FOODS), "PLACES": parse(PT.PLACES), "POWERS": parse(PT.POWERS), "JOBS": parse(PT.JOBS)}
+    for name, rows in pools.items():
+        for k, tpl in enumerate(PT.PAIR_TEMPLATES[name]):
+            for (i, a), (j, b) in itertools.combinations(enumerate(rows), 2):
+                g["pick"].append(Item("truth", fill(tpl, a=a["t"], b=b["t"]), GEN, 1, "r", f"pk.{name[:2]}{k}.{i}.{j}"))
+    for name in ("FOODS", "PLACES"):
+        for i, x in enumerate(pools[name]):
+            g["rate"].append(Item("truth", fill(PT.RATE_T, x=x["t"]), GEN, 1, "r", f"rt.{name[:2]}.{i}"))
+    return g, ["topic", "likely", "pick", "rate"], "wr"
+
+
+# ---------------- dares ----------------
+def dares():
+    g = defaultdict(list)
+    acts, styles = parse(PD.ACTIONS), parse(PD.STYLES)
+    for ai, a in enumerate(acts):
+        for si, s in enumerate(styles):
+            tags = a["tags"] & (s["tags"] | {"L"})
+            g["like"].append(Item("dare", fill(PD.LIKE_T, a=a["t"], s=s["t"]), tags, max(a["lvl"], s["lvl"]), "f",
+                                  f"lk.{ai}.{si}"))
+    cons = parse(PD.CONSTRAINTS)
+    for pi, p in enumerate(parse(PD.PHYSICAL)):
+        for ci, c in enumerate(cons):
+            if "m" in c["flags"]:
+                g["phys"].append(Item("dare", fill(PD.WITH_T, p=p["t"], c=c["t"]), GEN, max(p["lvl"], c["lvl"]), "",
+                                      f"ph.{pi}.{ci}"))
+    for li, l in enumerate(parse(PD.LIMITS)):
+        for ai, a in enumerate(acts):
+            if "t" in a["flags"]:
+                g["limit"].append(Item("dare", fill(PD.LIMIT_T, a=a["t"], l=l["t"]), a["tags"],
+                                       max(a["lvl"], l["lvl"]), "", f"li.{li}.{ai}"))
+    topics = parse(PT.TOPICS)
+    for qi, q in enumerate(parse(PD.TOPIC_DARES)):
+        for ti, t in enumerate(topics):
+            tags = q["tags"] & t["tags"]
+            if tags:
+                g["tdare"].append(Item("dare", tfill(q, t), tags,
+                                       max(q["lvl"], t["lvl"]), "", f"td.{qi}.{ti}"))
+    return g, ["phys", "limit", "tdare"], "like"
+
+
+# ---------------- funny ----------------
+def funnies():
+    g = defaultdict(list)
+    objs, styles = parse(PD.OBJECTS), parse(PD.STYLES)
+    for oi, o in enumerate(objs):
+        for si, s in enumerate(styles):
+            g["sell"].append(Item("funny", fill(PD.SELL_T, o=o["t"], s=s["t"]), GEN, max(2, s["lvl"]), "f",
+                                  f"se.{oi}.{si}"))
+    for qi, q in enumerate(parse(PD.OBJECT_FUNNY)):
+        for oi, o in enumerate(objs):
+            g["obj"].append(Item("funny", tuple(q["t"][k].format(o=o["t"][k]) for k in range(4)), GEN, q["lvl"], "f",
+                                 f"of.{qi}.{oi}"))
+    imps = parse(PD.IMPRESSIONS)
+    for qi, q in enumerate(parse(PD.IMPRESSION_FUNNY)):
+        for ii, i in enumerate(imps):
+            g["imp"].append(Item("funny", tuple(q["t"][k].format(i=i["t"][k]) for k in range(4)), GEN, q["lvl"], "f",
+                                 f"if.{qi}.{ii}"))
+    for qi, q in enumerate(parse(PD.TOPIC_FUNNY)):
+        for ti, t in enumerate(parse(PT.TOPICS)):
+            tags = q["tags"] & t["tags"]
+            if tags:
+                g["tfun"].append(Item("funny", tfill(q, t), tags,
+                                      max(q["lvl"], t["lvl"]), "f", f"tf.{qi}.{ti}"))
+    return g, ["obj", "imp", "tfun"], "sell"
+
+
+# ---------------- mini-games ----------------
+def minis():
+    g = defaultdict(list)
+    cats = parse(PD.CATEGORIES)
+    for qi, q in enumerate(parse(PD.CAT_GAMES)):
+        for ci, c in enumerate(cats):
+            g["cat"].append(Item("mini", tuple(q["t"][k].format(c=c["t"][k]) for k in range(4)), GEN, q["lvl"], "",
+                                 f"cg.{qi}.{ci}"))
+    for ki, kk in enumerate(parse(PD.CONSTRAINTS)):
+        if "s" not in kk["flags"]:
+            continue
+        for ci, c in enumerate(cats):
+            g["catcon"].append(Item("mini", fill(PD.CAT_CONS_T, c=c["t"], k=kk["t"]), GEN, max(2, kk["lvl"]), "",
+                                    f"cc.{ki}.{ci}"))
+    for qi, q in enumerate(parse(PD.IMPRESSION_GAMES)):
+        for ii, i in enumerate(parse(PD.IMPRESSIONS)):
+            g["impg"].append(Item("mini", tuple(q["t"][k].format(i=i["t"][k]) for k in range(4)), GEN, q["lvl"], "f",
+                                  f"ig.{qi}.{ii}"))
+    for qi, q in enumerate(parse(PD.OBJECT_GAMES)):
+        for oi, o in enumerate(parse(PD.OBJECTS)):
+            g["objg"].append(Item("mini", tuple(q["t"][k].format(o=o["t"][k]) for k in range(4)), GEN, q["lvl"], "",
+                                  f"og.{qi}.{oi}"))
+    for qi, q in enumerate(parse(PD.STYLE_GAMES)):
+        for si, s in enumerate(parse(PD.STYLES)):
+            g["styg"].append(Item("mini", tuple(q["t"][k].format(s=s["t"][k]) for k in range(4)), GEN,
+                                  max(q["lvl"], s["lvl"]), "f", f"sg.{qi}.{si}"))
+    for qi, q in enumerate(parse(PD.TOPIC_GAMES)):
+        for ti, t in enumerate(parse(PT.TOPICS)):
+            tags = q["tags"] & t["tags"]
+            if tags:
+                g["topg"].append(Item("mini", tfill(q, t), tags,
+                                      max(q["lvl"], t["lvl"]), "", f"tg.{qi}.{ti}"))
+    return g, ["cat", "impg", "objg", "styg", "topg"], "catcon"
+
+
+# ---------------- daily ----------------
+def parse_people():
+    out = []
+    for line in PY.PEOPLE.strip().splitlines():
+        en, ta, te, hi, flags = [p.strip() for p in line.split(" | ")]
+        forms = [[x.strip() for x in s.split(" ; ")] for s in (ta, te, hi)]
+        # form index: 0 dat, 1 soc, 2 abl, 3 ask
+        out.append({"en": en, "f": forms, "flags": flags})
+    return out
+
+
+def person(p, form):
+    return (p["en"], p["f"][0][form], p["f"][1][form], p["f"][2][form])
+
+
+def dailies():
+    g = defaultdict(list)
+    people = parse_people()
+    msgs = [[x.strip() for x in l.split(" | ")] for l in PY.MESSAGES.strip().splitlines()]
+    for pi, p in enumerate(people):
+        for mi, m in enumerate(msgs):
+            if "g" in p["flags"] and m[4] == "i":
+                continue
+            g["send"].append(Item("daily", fill(PY.SEND_T, p=person(p, 0), m=tuple(m[:4])), GEN, 1, "", f"ds.{pi}.{mi}"))
+    acts = parse(PY.ACTIVITIES)
+    for pi, p in enumerate(people):
+        if "n" not in p["flags"]:
+            continue
+        for ai, a in enumerate(acts):
+            g["with"].append(Item("daily", fill(PY.WITH_PERSON_T, p=person(p, 1), a=a["t"]), GEN, 1, "", f"dw.{pi}.{ai}"))
+    for pi, p in enumerate(people):
+        if "g" in p["flags"]:
+            continue
+        for si, s in enumerate(parse(PY.SKILLS)):
+            g["learn"].append(Item("daily", fill(PY.LEARN_T, p=person(p, 2), s=s["t"]), GEN, 1, "", f"dl.{pi}.{si}"))
+    for pi, p in enumerate(people):
+        for xi, x in enumerate(parse(PY.PHOTOS)):
+            g["photo"].append(Item("daily", fill(PY.PHOTO_T, p=person(p, 0), x=x["t"]), GEN, 1, "", f"dp.{pi}.{xi}"))
+    qs, topics = parse(PT.TOPIC_Q), parse(PT.TOPICS)
+    for pi, p in enumerate(people):
+        if "g" in p["flags"]:
+            continue
+        for qi, q in enumerate(qs):
+            if "K" not in q["tags"] or "group" in q["t"][0] or "parents" in q["t"][0]:
+                continue
+            for ti, t in enumerate(topics):
+                if "K" not in t["tags"] or ("p" in t["flags"] and "n" in q["flags"]):
+                    continue
+                qtext = tfill(q, t)
+                g["ask"].append(Item("daily", fill(PY.ASK_T, p=person(p, 3), q=qtext), GEN, 1, "", f"da.{pi}.{qi}.{ti}"))
+    return g, ["send", "with", "learn", "photo"], "ask"
+
+
+# ---------------- selection + checks ----------------
+UNSAFE = re.compile(r"\b(alcohol|beer|wine|drunk|vodka|cigarette|smoke weed|kiss|lick|naked|strip|sexy|sex|knife|"
+                    r"blade|fire|lighter|slap|punch|hit someone|choke|stranger|prank call|password|address|bully|"
+                    r"fat|ugly|stupid|idiot|religion|caste)\b", re.I)
+
+
+def pick(groups, fixed, filler, target, seed):
+    rng = random.Random(seed)
+    for name, its in groups.items():
+        for it in its:
+            it.grp = name
+    chosen = [it for name in fixed for it in groups[name]]
+    need = target - len(chosen)
+    pool = groups[filler]
+    if need > len(pool):
+        raise SystemExit(f"{filler}: need {need}, only {len(pool)}")
+    if need < 0:
+        raise SystemExit(f"fixed groups already exceed target {target}: {len(chosen)}")
+    special = [it for it in pool if it.special]
+    rest = [it for it in pool if not it.special]
+    rng.shuffle(special)
+    rng.shuffle(rest)
+    take = special[:need]
+    take += rest[:need - len(take)]
+    return chosen + take
+
+
+def main():
+    all_items, report = [], []
+    for typ, fn, seed in (("truth", truths, 11), ("dare", dares, 12), ("funny", funnies, 13),
+                          ("mini", minis, 14), ("daily", dailies, 15)):
+        groups, fixed, filler = fn()
+        items = pick(groups, fixed, filler, TARGET[typ], seed)
+        if typ == "daily":
+            # Same order for everyone: day N of the cycle is line N. Interleave the kinds so days vary.
+            rng = random.Random(99)
+            buckets = defaultdict(list)
+            for it in items:
+                buckets[it.key.split(".")[0]].append(it)
+            for b in buckets.values():
+                rng.shuffle(b)
+            order, names = [], sorted(buckets)
+            while any(buckets.values()):
+                for n in names:
+                    if buckets[n]:
+                        order.append(buckets[n].pop())
+            items = order
+        avail = {k: len(v) for k, v in groups.items()}
+        used = Counter(it.grp for it in items)
+        report.append((typ, len(items), avail, used))
+        all_items += items
+
+    for it in all_items:
+        en = it.text[0]
+        it.text = (en[:1].upper() + en[1:],) + tuple(it.text[1:])
+    errors = []
+    for li, lang in enumerate(LANGS):
+        seen = {}
+        for it in all_items:
+            s = re.sub(r"\s+", " ", it.text[li]).strip()
+            if s in seen:
+                errors.append(f"duplicate {lang}: {s}")
+            seen[s] = 1
+            if "{" in s or "}" in s:
+                errors.append(f"placeholder left {lang}: {s}")
+            if "\u2014" in s:
+                errors.append(f"em dash {lang}: {s}")
+            if "\n" in s or "\t" in s:
+                errors.append(f"newline/tab {lang}: {s}")
+    keys = Counter(it.key for it in all_items)
+    errors += [f"duplicate key {k}" for k, c in keys.items() if c > 1]
+    for it in all_items:
+        m = UNSAFE.search(it.text[0])
+        if m:
+            errors.append(f"unsafe word '{m.group(0)}': {it.text[0]}")
+        if not it.tags:
+            errors.append(f"no audience: {it.text[0]}")
+    for typ, n, *_ in report:
+        if n != TARGET[typ]:
+            errors.append(f"{typ}: {n} != {TARGET[typ]}")
+    if errors:
+        print("\n".join(errors[:60]))
+        raise SystemExit(f"{len(errors)} problems")
+
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "meta.tsv"), "w", encoding="utf-8") as f:
+        for it in all_items:
+            f.write(f"{it.type}\t{it.lvl}\t{mask(it.tags)}\t{it.flags or '-'}\t{it.key}\n")
+    for li, lang in enumerate(LANGS):
+        with open(os.path.join(OUT, f"{lang}.txt"), "w", encoding="utf-8") as f:
+            for it in all_items:
+                f.write(re.sub(r"\s+", " ", it.text[li]).strip() + "\n")
+
+    # report
+    lines = ["# CrazyCircle content report", "",
+             "Generated by `tools/content/build_content.py`. Every line exists in English, Tamil, Telugu and Hindi.",
+             "No line repeats in any language (checked on every build).", "",
+             "| Type | Count | Easy | Medium | Challenging | Kids-safe | Couples 18+ |", "|---|---|---|---|---|---|---|"]
+    for typ, n, avail, used in report:
+        its = [i for i in all_items if i.type == typ]
+        lv = Counter(i.lvl for i in its)
+        lines.append(f"| {typ} | {n} | {lv[1]} | {lv[2]} | {lv[3]} | {sum('K' in i.tags for i in its)} | "
+                     f"{sum('L' in i.tags for i in its)} |")
+    lines += ["", f"**Total: {len(all_items)}**", "", "## Mode coverage (items each mode can draw from)", "",
+              "| Mode tag | Truths | Dares | Funny | Mini-games |", "|---|---|---|---|---|"]
+    for c, name in zip("KFTCHRLPXOV", ["Kids", "Family", "Teen", "College", "Hostel", "Friends", "Couples 18+",
+                                        "Party", "Crazy", "Office", "Travel"]):
+        row = [sum(1 for i in all_items if i.type == t and c in i.tags) for t in ("truth", "dare", "funny", "mini")]
+        lines.append(f"| {name} | " + " | ".join(map(str, row)) + " |")
+    lines += ["", "## How each type is built", ""]
+    for typ, n, avail, used in report:
+        lines.append(f"- **{typ}**: " + ", ".join(f"{k} {used.get(k, 0)} of {avail[k]}" for k in sorted(avail)))
+    lines += ["", "Pools are hand-written in all four languages; sentences are built from them with templates that",
+              "carry the right grammatical case for each language. Tamil, Telugu and Hindi need a native read-through."]
+    os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
+    with open(os.path.join(ROOT, "docs", "CONTENT_REPORT.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+
+if __name__ == "__main__":
+    main()
