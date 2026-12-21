@@ -178,7 +178,7 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
             state.reminderHour.toString(), { pick = Pick.NONE },
         ) { v ->
             pick = Pick.NONE
-            state.setReminderHour(v.toInt())
+            state.changeReminderHour(v.toInt())
         }
         Pick.RESET -> AlertDialog(
             onDismissRequest = { pick = Pick.NONE },

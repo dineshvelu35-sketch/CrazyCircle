@@ -367,7 +367,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         com.crazycircle.truthordare.notify.Reminder.schedule(ctx)
     }
 
-    fun setReminderHour(h: Int) {
+    fun changeReminderHour(h: Int) {
         reminderHour = h
         store.reminderHour = h
         com.crazycircle.truthordare.notify.Reminder.schedule(ctx)
