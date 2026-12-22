@@ -165,7 +165,7 @@ private fun SavedRow(state: AppState, g: Session) {
 @Composable
 fun SetupScreen(state: AppState, mode: Mode) {
     val p = pal()
-    var level by remember { mutableStateOf(if (mode == Mode.CRAZY && state.defaultLevel == Level.EASY) Level.HARD else state.defaultLevel) }
+    var level by remember { mutableStateOf(state.defaultLevel) }
     var solo by remember { mutableStateOf(false) }
     var order by remember { mutableStateOf(TurnOrder.of(state.store.order)) }
     var soloName by remember { mutableStateOf("") }

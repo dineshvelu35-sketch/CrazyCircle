@@ -115,7 +115,7 @@ class ContentTest {
     @Test fun everyCardHasOneLevelAndDecksStayInIt() {
         val rnd = Random(11)
         for (m in Mode.decks) for (lvl in Level.entries) for (t in listOf(CType.TRUTH, CType.DARE, CType.FUNNY, CType.MINI)) {
-            val want = if (m == Mode.CRAZY && lvl == Level.EASY) 2 else lvl.id
+            val want = lvl.id
             val has = cat.ofType(t).any { cat.fitsMode(it, m) && cat.levels[it].toInt() == want }
             if (!has) continue
             val seen = HashSet<Int>()

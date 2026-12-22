@@ -121,7 +121,7 @@ class Catalog(
     ): Int {
         val inDeck = ofType(type).filter { fitsMode(it, mode) && (!rapidOnly || isRapid(it)) }
         if (inDeck.isEmpty()) return -1
-        val effective = if (mode == Mode.CRAZY && level == Level.EASY) Level.MEDIUM else level
+        val effective = level   // every deck, Crazy included, keeps to the level picked
         // Every card has exactly one level, so Easy, Medium and Challenging never share a card.
         var base = inDeck.filter { levelMatches(levels[it].toInt(), effective) }
         if (base.isEmpty()) {
