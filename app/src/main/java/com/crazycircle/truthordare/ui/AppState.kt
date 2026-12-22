@@ -307,10 +307,11 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         advance(session ?: s)
     }
 
-    fun skip(usePass: Boolean = false) {
+    /** Skip is always there, for any card, no questions asked. A free pass from a wild card is used up first. */
+    fun skip() {
         val s = session ?: return
         val card = s.card ?: return
-        if (usePass && s.passes > 0) {
+        if (s.passes > 0) {
             advance(s.copy(passes = s.passes - 1))
             return
         }
@@ -406,6 +407,10 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
 
     // ---------- favourites, customs, history ----------
     fun isFavourite(card: Card) = card.key in favourites
+
+    /** Touching dares carry a "Both say yes first" tag. */
+    fun isContact(card: Card): Boolean =
+        card.index >= 0 && (card.kind == "dare") && catalog?.isContact(card.index) == true
 
     fun toggleFavourite(card: Card) {
         favourites = if (isFavourite(card)) favourites - card.key else listOf(card.key) + favourites

@@ -278,6 +278,18 @@ fun ChallengeCard(
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = if (shown) body else "hidden card" },
             )
         }
+        if (revealed && state.isContact(card)) {
+            Spacer(Modifier.height(12.dp))
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(p.primary.copy(alpha = 0.12f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Ic.hearts, null, tint = p.primary, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.contact_rule), color = p.text, style = MaterialTheme.typography.labelMedium)
+            }
+        }
         if (revealed) {
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

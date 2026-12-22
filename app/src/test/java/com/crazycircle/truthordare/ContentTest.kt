@@ -212,4 +212,43 @@ class ContentTest {
             if (kiss.containsMatchIn(line)) assertTrue("kiss outside 18+: $line", cat.masks[i] and Tag.EIGHTEEN != 0)
         }
     }
+
+    @Test fun noHedgingInsideCards() {
+        // The house rule at setup covers consent and skipping, so cards speak plainly.
+        val hedge = Regex("\\b(if (you're|they're|they are|you are) (comfortable|okay|ok|fine|up for it)|if they (agree|say yes)|" +
+            "if you want to|if possible|only if|keep it (decent|sweet|clean)|nothing mean|you can skip|as long as you both agree|" +
+            "is okay with it|or do two dares instead)\\b", RegexOption.IGNORE_CASE)
+        val hits = texts["en"]!!.filter { hedge.containsMatchIn(it) }
+        assertTrue("hedging: ${hits.take(5)}", hits.isEmpty())
+    }
+
+    @Test fun touchingDaresSayBothMustAgree() {
+        val touch = Regex("\\b(hug|slow-dance|lap|shoulder rub|massage|tickl\\w*|hold hands|back to back|cheek to cheek)\\b",
+            RegexOption.IGNORE_CASE)
+        val en = texts["en"]!!
+        var n = 0
+        for (i in en.indices) {
+            if (cat.isContact(i)) { n++; assertEquals("contact flag on a non-dare: ${en[i]}", CType.DARE, cat.typeOf(i)) }
+            if (cat.typeOf(i) == CType.DARE && touch.containsMatchIn(en[i]))
+                assertTrue("touching dare without the both-say-yes tag: ${en[i]}", cat.isContact(i))
+        }
+        assertTrue("contact cards: $n", n >= 40)
+    }
+
+    @Test fun challengingIsOnlyTheBoldStuff() {
+        // Level 3 holds hand-written cards, the v1.4 bold pools and 18+ topic cards. Nothing mild like "sell a torch".
+        val bold = listOf("h.", "bf.", "bt.", "bp.", "bc.", "br.", "bpr.", "ba.", "bh.")
+        for (i in 0 until cat.size) {
+            if (cat.levels[i].toInt() != 3) continue
+            val k = cat.keys[i]
+            assertTrue("mild card at Challenging: $k ${texts["en"]!![i]}",
+                bold.any { k.startsWith(it) } || cat.masks[i] and Tag.EIGHTEEN != 0)
+        }
+        for (mode in Mode.entries.filter { it != Mode.CUSTOM }) {
+            for (t in listOf(CType.TRUTH, CType.DARE)) {
+                val n = cat.ofType(t).count { cat.fitsMode(it, mode) && cat.levels[it].toInt() == 3 }
+                assertTrue("$mode has only $n Challenging $t", n >= 40)
+            }
+        }
+    }
 }

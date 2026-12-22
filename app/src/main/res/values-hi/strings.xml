@@ -85,6 +85,8 @@
     <string name="wild_10">फ़्रीज़: इस राउंड में कभी भी \"फ़्रीज़\" बोलिए, सबको 10 सेकंड तक हिलना मना है।</string>
     <string name="wild_11">उल्टा: खेल अब उल्टी दिशा में चलेगा।</string>
     <string name="wild_12">ग्रुप हिम्मत: अगला हिम्मत वाला काम सब मिलकर करेंगे।</string>
+    <string name="house_rules">खेल का नियम: हर कोई किसी भी कार्ड को बिना वजह बताए छोड़ सकता है। छूना तभी, जब दोनों हाँ कहें।</string>
+    <string name="contact_rule">पहले दोनों की हाँ</string>
     <string name="pass_left">फ़्री पास: %d</string>
     <string name="use_pass">पास इस्तेमाल करें</string>
     <string name="reverse_on">खेल अब उल्टी दिशा में</string>

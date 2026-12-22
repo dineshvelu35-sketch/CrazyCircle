@@ -5,8 +5,8 @@ No line repeats in any language (checked on every build).
 
 | Type | Count | Easy | Medium | Challenging | Kids-safe | 18+ only |
 |---|---|---|---|---|---|---|
-| truth | 6450 | 3742 | 1851 | 857 | 3744 | 423 |
-| dare | 11200 | 2426 | 7545 | 1229 | 9272 | 107 |
+| truth | 6450 | 3128 | 2409 | 913 | 3289 | 460 |
+| dare | 11200 | 2350 | 8456 | 394 | 9051 | 145 |
 
 **Total: 17650**
 
@@ -14,27 +14,27 @@ No line repeats in any language (checked on every build).
 
 | Deck | Hand-written truths | Hand-written dares | Truths E/M/C | Dares E/M/C |
 |---|---|---|---|---|
-| Classic | 24 | 24 | 3263/1313/502 | 2022/6475/1029 |
-| Kids | 23 | 25 | 3194/434/116 | 2023/6337/912 |
-| Family | 25 | 26 | 3281/1324/503 | 2033/6482/1030 |
-| Teens | 27 | 23 | 3346/1382/594 | 2037/6591/1054 |
-| Friends | 26 | 23 | 3410/1437/618 | 2049/6750/1078 |
-| Friends Funny | 23 | 24 | 3416/1432/614 | 2055/6745/1078 |
-| Friends 18+ | 47 | 54 | 3427/1554/699 | 2069/6770/1092 |
-| Best Friends | 23 | 22 | 3412/1433/617 | 2051/6747/1078 |
-| College | 22 | 23 | 3385/1412/604 | 2048/6820/1085 |
-| Hostel | 22 | 22 | 3368/1405/598 | 2048/6758/1074 |
-| Couples Romantic | 27 | 25 | 76/84/42 | 133/332/39 |
-| Couples 18+ | 40 | 53 | 93/214/103 | 155/351/51 |
-| Party | 25 | 25 | 3350/1379/588 | 2044/6590/1050 |
-| Crazy | 22 | 22 | 3270/1309/558 | 2031/6467/1026 |
-| Office | 23 | 22 | 3361/1388/593 | 2047/6843/1083 |
-| Travel | 23 | 22 | 3271/1308/559 | 2034/6464/1026 |
+| Classic | 24 | 24 | 2646/1697/505 | 1943/7239/223 |
+| Kids | 23 | 25 | 2577/548/164 | 1944/6986/121 |
+| Family | 25 | 26 | 2664/1712/518 | 1954/7249/235 |
+| Teens | 27 | 23 | 2729/1857/524 | 1958/7379/226 |
+| Friends | 26 | 23 | 2793/1937/547 | 1970/7565/227 |
+| Friends Funny | 23 | 24 | 2799/1932/543 | 1976/7560/227 |
+| Friends 18+ | 47 | 54 | 2812/2059/643 | 1992/7590/256 |
+| Best Friends | 23 | 22 | 2795/1933/546 | 1972/7562/227 |
+| College | 22 | 23 | 2768/1902/531 | 1969/7641/232 |
+| Hostel | 22 | 22 | 2751/1890/530 | 1969/7570/228 |
+| Couples Romantic | 27 | 25 | 76/119/128 | 133/369/50 |
+| Couples 18+ | 40 | 53 | 94/252/200 | 156/391/74 |
+| Party | 25 | 25 | 2733/1854/524 | 1965/7378/222 |
+| Crazy | 22 | 22 | 2653/1754/500 | 1952/7231/220 |
+| Office | 23 | 22 | 2744/1868/536 | 1968/7664/232 |
+| Travel | 23 | 22 | 2654/1753/501 | 1955/7228/220 |
 
 ## How each type is built
 
-- **truth**: hand 413 of 413, likely 40 of 40, pick 1740 of 1740, rate 55 of 55, topic 2737 of 2737, wr 1465 of 1770
-- **dare**: cat 240 of 240, catcon 1320 of 1320, fill 5815 of 5940, hand 431 of 431, imp 160 of 160, impg 80 of 80, limit 580 of 580, obj 400 of 400, objg 150 of 150, phys 540 of 540, styg 90 of 90, tdare 820 of 820, tfun 328 of 328, topg 246 of 246
+- **truth**: bconf 335 of 335, bfix 89 of 89, btrait 304 of 304, easyfill 2477 of 3510, hand 413 of 413, likely 40 of 40, rate 55 of 55, topic 2737 of 2737
+- **dare**: bact 110 of 110, bfix 93 of 93, bhard 60 of 60, broast 76 of 76, cat 240 of 240, fill 6796 of 7260, hand 431 of 431, imp 160 of 160, impg 80 of 80, limit 580 of 580, obj 400 of 400, objg 150 of 150, phys 540 of 540, styg 90 of 90, tdare 820 of 820, tfun 328 of 328, topg 246 of 246
 
 Every deck has at least 20 truths and 20 dares written by hand for it (the `hand` group), spread over
 the three levels; the app serves those first. A hand-written card can sit in two decks when it fits both.

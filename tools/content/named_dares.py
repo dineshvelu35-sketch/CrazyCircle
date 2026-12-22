@@ -55,7 +55,7 @@ NAMED = {
 "Give someone a compliment so cheesy the whole room groans.":
 "Give {p} a compliment so cheesy the whole room groans. | அறை முழுக்க \"ஐயோ\"ன்னு சொல்ற அளவுக்கு {p}-க்கு ஓவரா ஒரு பாராட்டு சொல்லுங்க. | గది మొత్తం \"అయ్యో\" అనేంత ఓవర్‌గా {p}ని పొగడండి. | {p} की इतनी फ़िल्मी तारीफ़ कीजिए कि पूरा कमरा कराह उठे।",
 "With their okay, sing one line of a love song to someone here.":
-"If {p} is okay with it, sing them one line of a love song. | {p}-க்குச் சம்மதம்னா, அவங்களுக்கு ஒரு காதல் பாட்டோட ஒரு வரியைப் பாடுங்க. | {p}కి ఓకే అయితే, వాళ్లకు ప్రేమ పాటలో ఒక లైన్ పాడండి. | {p} राज़ी हों तो उनके लिए प्रेम गीत की एक लाइन गाइए। ",
+"Sing one line of a love song to {p}, holding their gaze the whole time. | {p}-ஓட கண்ணை விடாமப் பார்த்துக்கிட்டே அவங்களுக்கு ஒரு காதல் பாட்டோட ஒரு வரியைப் பாடுங்க. | {p} కళ్లలోకి చూస్తూనే వాళ్లకు ప్రేమ పాటలో ఒక లైన్ పాడండి. | {p} की आँखों में देखते हुए उनके लिए किसी प्रेम गीत की एक लाइन गाइए।",
 "Act out a first date where everything goes wrong, with a volunteer.":
 "Act out a first date where everything goes wrong, with {p}. | {p} கூட சேர்ந்து, எல்லாமே சொதப்புற முதல் டேட்டை நடிச்சுக் காட்டுங்க. | {p}తో కలిసి, అంతా చెడిపోయే మొదటి డేట్‌ను నటించండి. | {p} के साथ ऐसी पहली डेट का अभिनय कीजिए जिसमें सब गड़बड़ हो जाए।",
 "Give a 20-second shoulder rub to someone who says yes.":
@@ -119,7 +119,7 @@ NAMED = {
 "Make up a cheesy pick-up line using the name of someone here.":
 "Make up a cheesy pick-up line using {p}'s name, and say it to them. | {p}-ஓட பெயரை வெச்சு ஒரு ஓவரான பிக்-அப் லைனை உருவாக்கி அவங்ககிட்டயே சொல்லுங்க. | {p} పేరుతో ఒక చీజీ పికప్ లైన్ తయారుచేసి వాళ్లకే చెప్పండి. | {p} के नाम से एक फ़िल्मी पिक-अप लाइन बनाइए और उन्हीं से कहिए।",
 "Spin around three times and give a compliment to whoever you face.":
-"Spin around three times, then give {p} a flirty compliment. | மூணு தடவை சுத்திட்டு {p}-க்கு ஜொள்ளா ஒரு பாராட்டு சொல்லுங்க. | మూడుసార్లు తిరిగి {p}ని ఫ్లర్టీగా పొగడండి. | तीन बार घूमिए, फिर {p} की नटखट तारीफ़ कीजिए।",
+"Strike your best movie-hero pose, then give {p} a flirty compliment without breaking the pose. | உங்க பெஸ்ட் சினிமா ஹீரோ போஸ்ல நின்னு, அந்த போஸை விடாமலே {p}-க்கு ஜொள்ளா ஒரு பாராட்டு சொல்லுங்க. | మీ బెస్ట్ సినిమా హీరో పోజులో నిలబడి, ఆ పోజు వదలకుండానే {p}ని ఫ్లర్టీగా పొగడండి. | अपना सबसे बढ़िया फ़िल्मी हीरो वाला पोज़ बनाइए और पोज़ तोड़े बिना {p} की फ़्लर्टी तारीफ़ कीजिए।",
 "Re-enact your most embarrassing date moment with someone playing your date.":
 "Re-enact your most embarrassing date moment, with {p} playing your date. | {p} உங்க டேட்டா நடிக்க, உங்க ரொம்ப வெட்கமான டேட் தருணத்தை மறுபடி நடிங்க. | {p} మీ డేట్‌గా నటిస్తుంటే, మీ అత్యంత సిగ్గుపడే డేట్ క్షణాన్ని మళ్లీ నటించండి. | {p} आपकी डेट बनें, और आप अपनी डेट का सबसे शर्मनाक पल दोबारा करके दिखाइए।",
 "Let the youngest person give you a makeover with things from the room.":
@@ -175,4 +175,84 @@ REWORD = {
 "Recreate the face you make when your boss says \"quick call?\". | மேலதிகாரி \"ஒரு சின்ன கால்?\"னு கேட்டா நீங்க காட்டுற முகத்தைச் செஞ்சு காட்டுங்க. | బాస్ \"చిన్న కాల్?\" అంటే మీరు పెట్టే ముఖం చేసి చూపించండి. | जब बॉस कहें \"बस एक छोटी-सी कॉल?\", तब वाला चेहरा बनाकर दिखाइए।",
 "Send \"Can I get your notes?\" to someone in your class with a silly emoji.":
 "Send \"Can I get your notes?\" to a classmate with a silly emoji. | ஒரு கிளாஸ்மேட்டுக்கு ஒரு வேடிக்கையான எமோஜியோட \"நோட்ஸ் கிடைக்குமா?\"ன்னு அனுப்புங்க. | ఒక క్లాస్‌మేట్‌కు ఒక సిల్లీ ఎమోజీతో \"నోట్స్ ఇస్తావా?\" అని పంపండి. | किसी सहपाठी को एक मज़ेदार इमोजी के साथ \"नोट्स मिलेंगे?\" भेजिए।",
+}
+
+# v1.4: no hedging inside a card. The house rule at game setup covers it: anyone can skip any card, and
+# touching only happens when both people say yes (contact cards also carry a "Both say yes" tag in the app).
+# Key = the current English line. Value = new en | ta | te | hi (level and decks stay).
+DIRECT = {
+"Read out the last message you sent (if it's fine to share) in a dramatic voice.":
+"Read out the last message you sent, word for word, in a dramatic voice. | நீங்க கடைசியா அனுப்பின மெசேஜை ஒரு வார்த்தை விடாம நாடக பாணியில படிச்சுக் காட்டுங்க. | మీరు చివరిగా పంపిన మెసేజ్‌ను ఒక్క మాట వదలకుండా నాటకీయంగా చదవండి. | आपने आख़िरी जो मैसेज भेजा, उसे एक-एक शब्द नाटकीय अंदाज़ में पढ़िए।",
+"The group writes your next status (nothing mean). Keep it up for an hour.":
+"The group writes your next status. It stays up for an hour. | குழு உங்க அடுத்த ஸ்டேட்டஸை எழுதும். ஒரு மணி நேரம் அது அப்படியே இருக்கும். | గుంపు మీ తర్వాతి స్టేటస్ రాస్తుంది. అది గంట పాటు అలాగే ఉంటుంది. | ग्रुप आपका अगला स्टेटस लिखेगा, जो एक घंटे तक लगा रहेगा।",
+"The group picks your profile picture for a day (a decent one!).":
+"The group picks your profile picture for the next 24 hours. | அடுத்த 24 மணி நேரத்துக்கு உங்க ப்ரொஃபைல் படத்தைக் குழு தேர்ந்தெடுக்கும். | తర్వాతి 24 గంటలకు మీ ప్రొఫైల్ ఫోటోను గుంపు ఎంచుకుంటుంది. | अगले 24 घंटे के लिए आपकी प्रोफ़ाइल फ़ोटो ग्रुप चुनेगा।",
+"Give {name} a 20-second shoulder rub, if they say yes.":
+"Give {name} a 20-second shoulder rub. | {name}-க்கு 20 விநாடி தோள் பிடிச்சு விடுங்க. | {name}కి 20 సెకన్లు భుజాలు నొక్కండి. | {name} के कंधे 20 सेकंड तक दबाइए।",
+"Hold eye contact with {name} for 30 seconds without laughing, if they're up for it.":
+"Hold eye contact with {name} for 30 seconds. First one to laugh does the next dare. | 30 விநாடி {name}-ஓட கண்ணைப் பாருங்க. முதல்ல சிரிக்கிறவங்க அடுத்த சவாலைச் செய்யணும். | 30 సెకన్లు {name} కళ్లలోకి చూడండి. ముందుగా నవ్వినవాళ్లు తర్వాతి డేర్ చేయాలి. | 30 सेकंड तक {name} की आँखों में देखिए। जो पहले हँसेगा, अगला काम वही करेगा।",
+"Let the group set your phone wallpaper until tomorrow (keep it decent).":
+"Let the group set your phone wallpaper until tomorrow. No changing it back. | நாளை வரைக்கும் உங்க போன் வால்பேப்பரைக் குழு மாத்தும். திரும்ப மாத்தக் கூடாது. | రేపటి వరకు మీ ఫోన్ వాల్‌పేపర్‌ను గుంపు మారుస్తుంది. మళ్లీ మార్చకూడదు. | कल तक आपके फ़ोन का वॉलपेपर ग्रुप बदलेगा। वापस बदलना मना है।",
+"What's the cheekiest message you've ever sent your partner? (Keep it clean!)":
+"What's the cheekiest message you've ever sent your partner? Read it out. | உங்க துணைக்கு நீங்க அனுப்பின ரொம்பக் குறும்பான மெசேஜ் எது? படிச்சுக் காட்டுங்க. | మీ భాగస్వామికి మీరు పంపిన అత్యంత కొంటె మెసేజ్ ఏది? చదివి వినిపించండి. | आपने पार्टनर को अब तक का सबसे शरारती मैसेज कौन-सा भेजा है? पढ़कर सुनाइए।",
+"Give your partner a kiss on the cheek, if they're okay with it.":
+"Give your partner a slow kiss on the cheek. | உங்க துணையோட கன்னத்துல மெதுவா ஒரு முத்தம் கொடுங்க. | మీ భాగస్వామి బుగ్గపై నెమ్మదిగా ఒక ముద్దు పెట్టండి. | पार्टनर के गाल पर धीरे से एक किस कीजिए।",
+"Sit on your partner's lap for one round, if they're comfortable.":
+"Sit on your partner's lap for one round. | ஒரு சுற்று முழுக்க உங்க துணையோட மடியில உட்காருங்க. | ఒక రౌండ్ మీ భాగస్వామి ఒడిలో కూర్చోండి. | एक राउंड तक पार्टनर की गोद में बैठिए।",
+"Make the group laugh within 30 seconds, any way you can (nothing mean).":
+"Make the group laugh within 30 seconds, any way you can. | 30 விநாடிக்குள்ள எப்படியாவது குழுவைச் சிரிக்க வையுங்க. | 30 సెకన్లలో ఎలాగైనా గుంపును నవ్వించండి. | 30 सेकंड में किसी भी तरह ग्रुप को हँसाइए।",
+"Which friend's ex did you secretly find attractive? You can skip the name.":
+"Which friend's ex did you secretly find attractive? Name the friend. | எந்த நண்பரோட பழைய காதலர் உங்களுக்கு ரகசியமா பிடிச்சிருந்தாங்க? அந்த நண்பர் பெயரைச் சொல்லுங்க. | ఏ ఫ్రెండ్ మాజీ ప్రేమికులు మీకు రహస్యంగా నచ్చారు? ఆ ఫ్రెండ్ పేరు చెప్పండి. | किस दोस्त का एक्स आपको चुपके से आकर्षक लगता था? दोस्त का नाम बताइए।",
+"Show the group the last photo you got from a crush or partner, if it's fine to share.":
+"Show the group the last photo you got from a crush or partner. | க்ரஷ் அல்லது துணைகிட்ட இருந்து கடைசியா வந்த போட்டோவைக் குழுவுக்குக் காட்டுங்க. | క్రష్ లేదా భాగస్వామి నుంచి వచ్చిన చివరి ఫోటోను గుంపుకు చూపించండి. | क्रश या पार्टनर से आई आख़िरी फ़ोटो ग्रुप को दिखाइए।",
+"Send your crush a \"Hey, what are you up to?\" message, only if you're comfortable.":
+"Send your crush \"Hey, what are you up to?\" right now, and read the reply aloud. | உங்க க்ரஷுக்கு இப்பவே \"ஹாய், என்ன பண்றீங்க?\"ன்னு மெசேஜ் அனுப்புங்க, பதில் வந்தா சத்தமா படிங்க. | మీ క్రష్‌కు ఇప్పుడే \"హాయ్, ఏం చేస్తున్నావ్?\" అని పంపండి, జవాబు వస్తే గట్టిగా చదవండి. | अपने क्रश को अभी \"हाय, क्या कर रहे हो?\" भेजिए और जवाब आए तो ज़ोर से पढ़िए।",
+"Let the group read your last chat with a crush for 10 seconds, if both of you would be fine with it.":
+"Let the group read your last chat with a crush for 10 seconds. | உங்க க்ரஷோட கடைசி சாட்டை 10 விநாடி குழு படிக்கட்டும். | మీ క్రష్‌తో చివరి చాట్‌ను 10 సెకన్లు గుంపు చదవనివ్వండి. | अपने क्रश के साथ आख़िरी चैट 10 सेकंड तक ग्रुप को पढ़ने दीजिए।",
+"Hold hands with {name} for two rounds, if they agree.":
+"Hold hands with {name} for the next two rounds. | அடுத்த ரெண்டு சுற்றுக்கு {name}-ஓட கையைப் பிடிச்சுக்கோங்க. | తర్వాతి రెండు రౌండ్లు {name} చేయి పట్టుకోండి. | अगले दो राउंड तक {name} का हाथ थामे रहिए।",
+"Sing two lines of a romantic song while looking at {name}, if they say yes.":
+"Sing two lines of a romantic song while looking straight at {name}. | {name}-ஐ நேரா பார்த்துக்கிட்டே ஒரு காதல் பாட்டோட ரெண்டு வரி பாடுங்க. | {name}ని నేరుగా చూస్తూ ఒక ప్రేమ పాటలో రెండు లైన్లు పాడండి. | {name} की आँखों में देखते हुए किसी रोमांटिक गाने की दो लाइनें गाइए।",
+"Say one honest thing you find attractive about each person here. Keep it sweet.":
+"Say one honest thing you find attractive about each person here. | இங்கே இருக்கிற ஒவ்வொருத்தர்கிட்டயும் உங்களை ஈர்க்கிற ஒரு விஷயத்தை உண்மையா சொல்லுங்க. | ఇక్కడ ఒక్కొక్కరిలో మిమ్మల్ని ఆకర్షించే ఒక విషయాన్ని నిజాయితీగా చెప్పండి. | यहाँ हर किसी की एक बात बताइए जो आपको सच में आकर्षक लगती है।",
+"Give {name} a 30-second \"first date\" interview, if they agree.":
+"Give {name} a 30-second \"first date\" interview. Ask the awkward questions. | {name}-க்கு 30 விநாடி \"முதல் டேட்\" பேட்டி எடுங்க. சங்கடமான கேள்விகளையே கேளுங்க. | {name}కి 30 సెకన్ల \"మొదటి డేట్\" ఇంటర్వ్యూ చేయండి. ఇబ్బందికరమైన ప్రశ్నలే అడగండి. | {name} का 30 सेकंड का \"पहली डेट\" वाला इंटरव्यू लीजिए। अटपटे सवाल ही पूछिए।",
+"Whisper your most charming line into {name}'s ear, if they say yes.":
+"Whisper your most charming line into {name}'s ear. | {name} காதுல உங்க ரொம்ப வசீகரமான வரியைக் கிசுகிசுங்க. | {name} చెవిలో మీ అత్యంత ఆకర్షణీయమైన లైన్ గుసగుసలాడండి. | {name} के कान में अपनी सबसे दिलकश लाइन फुसफुसाइए।",
+"Let {name} write a flirty status for you. Post it for 10 minutes, or do two dares instead.":
+"Let {name} write a flirty status for you. It stays up for 10 minutes. | {name} உங்களுக்கு ஒரு ஜொள்ளு ஸ்டேட்டஸ் எழுதுவாங்க. அது 10 நிமிஷம் அப்படியே இருக்கும். | {name} మీ కోసం ఫ్లర్టీ స్టేటస్ రాస్తారు. అది 10 నిమిషాలు అలాగే ఉంటుంది. | {name} आपके लिए एक फ़्लर्टी स्टेटस लिखेंगे, जो 10 मिनट तक लगा रहेगा।",
+"Rate the last three people you had a crush on, out of 10, without names.":
+"Rate the last three people you had a crush on, out of 10. First letters of their names too. | கடைசியா க்ரஷ் இருந்த மூணு பேருக்கும் 10-க்கு மார்க் போடுங்க. அவங்க பெயரோட முதல் எழுத்தும் சொல்லணும். | చివరిగా క్రష్ ఉన్న ముగ్గురికి 10కి మార్కులు వేయండి. వాళ్ల పేర్లలో మొదటి అక్షరాలు కూడా చెప్పాలి. | जिन आख़िरी तीन लोगों पर क्रश था, उन्हें 10 में से नंबर दीजिए, साथ में नाम का पहला अक्षर भी।",
+"Sit back to back with {name}, if they agree, while you describe your dream date.":
+"Sit back to back with {name} while you describe your dream date. | {name} கூட முதுகோட முதுகு ஒட்டி உட்கார்ந்து உங்க கனவு டேட்டை விவரிங்க. | {name}తో వీపుకు వీపు ఆనించి కూర్చుని మీ కలల డేట్‌ను వర్ణించండి. | {name} से पीठ से पीठ टिकाकर बैठिए और अपनी सपनों वाली डेट बताइए।",
+"Hold eye contact with {name} for one full minute, if they agree.":
+"Hold eye contact with {name} for one full minute. No talking, no looking away. | {name}-ஓட கண்ணை ஒரு நிமிஷம் முழுக்கப் பாருங்க. பேசக் கூடாது, பார்வையைத் திருப்பக் கூடாது. | {name} కళ్లలోకి పూర్తి ఒక నిమిషం చూడండి. మాట్లాడకూడదు, చూపు తిప్పకూడదు. | पूरे एक मिनट तक {name} की आँखों में देखिए। न बोलना, न नज़र हटाना।",
+"Rub {name}'s shoulders for 20 seconds, if they say yes.":
+"Rub {name}'s shoulders for 20 seconds while telling them why they're a catch. | 20 விநாடி {name}-ஓட தோளைப் பிடிச்சு விட்டுக்கிட்டே அவங்க ஏன் அருமையான ஆளுன்னு சொல்லுங்க. | 20 సెకన్లు {name} భుజాలు నొక్కుతూ వాళ్లు ఎందుకు మంచి జోడీనో చెప్పండి. | 20 सेकंड तक {name} के कंधे दबाते हुए बताइए कि वे कितने बढ़िया इंसान हैं।",
+"Read your last sent message aloud in your most seductive voice, if it's okay to share.":
+"Read your last sent message aloud in your most seductive voice. | நீங்க கடைசியா அனுப்பின மெசேஜை உங்க ரொம்ப மயக்குற குரல்ல சத்தமா படிங்க. | మీరు చివరిగా పంపిన మెసేజ్‌ను మీ అత్యంత మత్తెక్కించే గొంతుతో గట్టిగా చదవండి. | आपका आख़िरी भेजा मैसेज अपनी सबसे दिलकश आवाज़ में ज़ोर से पढ़िए।",
+"Dance with {name} for 20 seconds, hands on shoulders, if they agree.":
+"Dance with {name} for 20 seconds, hands on shoulders. | {name}-ஓட தோள்ல கை வெச்சு 20 விநாடி ஆடுங்க. | {name} భుజాల మీద చేతులు వేసి 20 సెకన్లు డాన్స్ చేయండి. | {name} के कंधों पर हाथ रखकर 20 सेकंड नाचिए।",
+"Confess the name of a crush you never told anyone about, or do two dares instead.":
+"Name a crush you never told anyone about. | யார்கிட்டயும் சொல்லாத ஒரு க்ரஷோட பெயரைச் சொல்லுங்க. | ఎవరికీ చెప్పని ఒక క్రష్ పేరు చెప్పండి. | एक ऐसे क्रश का नाम बताइए जो आपने कभी किसी को नहीं बताया।",
+"What's the most romantic thing you want to try together this year, if you both agree?":
+"What's the most daring romantic thing you want to try together this year? | இந்த வருஷம் சேர்ந்து செஞ்சு பார்க்க ஆசைப்படுற ரொம்பத் துணிச்சலான ரொமான்டிக் விஷயம் என்ன? | ఈ ఏడాది కలిసి ప్రయత్నించాలనుకునే అత్యంత ధైర్యమైన రొమాంటిక్ పని ఏది? | इस साल साथ में आज़माने वाली सबसे बेबाक रोमांटिक चीज़ क्या है? ",
+"Give your partner three kisses: one on the forehead, one on each cheek, if they're okay with it.":
+"Give your partner three kisses: one on the forehead, one on each cheek. | உங்க துணைக்கு மூணு முத்தம் கொடுங்க: நெத்தியில ஒண்ணு, ஒவ்வொரு கன்னத்திலும் ஒண்ணு. | మీ భాగస్వామికి మూడు ముద్దులు ఇవ్వండి: నుదుటిపై ఒకటి, ఒక్కో బుగ్గపై ఒకటి. | पार्टनर को तीन किस दीजिए: एक माथे पर, एक-एक दोनों गालों पर।",
+"Look into your partner's eyes and finish this line: \"Tonight I want to...\" (keep it sweet).":
+"Look into your partner's eyes and finish this line out loud: \"Tonight I want to...\" | உங்க துணையோட கண்ணைப் பார்த்து இந்த வரியைச் சத்தமா முடிங்க: \"இன்னிக்கு ராத்திரி நான்...\" | మీ భాగస్వామి కళ్లలోకి చూస్తూ ఈ లైన్‌ను గట్టిగా పూర్తిచేయండి: \"ఈ రాత్రి నాకు...\" | पार्टनर की आँखों में देखकर यह लाइन ज़ोर से पूरी कीजिए: \"आज रात मेरा मन है कि...\"",
+"Sit in your partner's lap for one round, if they're comfortable, and answer the next truth from there.":
+"Sit in your partner's lap and answer your next truth from there. | உங்க துணையோட மடியில உட்கார்ந்து உங்க அடுத்த உண்மைக்கு அங்கிருந்தே பதில் சொல்லுங்க. | మీ భాగస్వామి ఒడిలో కూర్చుని మీ తర్వాతి నిజానికి అక్కడి నుంచే జవాబివ్వండి. | पार्टनर की गोद में बैठिए और अपने अगले सच का जवाब वहीं से दीजिए।",
+"Put on a song and slow-dance cheek to cheek, if you're both comfortable.":
+"Put on a song and slow-dance cheek to cheek until it ends. | ஒரு பாட்டைப் போட்டு, அது முடியும் வரை கன்னத்தோட கன்னம் ஒட்டி மெதுவா ஆடுங்க. | ఒక పాట పెట్టి, అది ముగిసేవరకు బుగ్గకు బుగ్గ ఆనించి నెమ్మదిగా డాన్స్ చేయండి. | एक गाना लगाइए और उसके ख़त्म होने तक गाल से गाल सटाकर धीमा डांस कीजिए।",
+"Make your partner laugh in 20 seconds using only tickles, if they're fine with it.":
+"Make your partner laugh in 20 seconds using only tickles. | கிச்சுக்கிச்சு மூட்டியே 20 விநாடியில உங்க துணையைச் சிரிக்க வையுங்க. | చక్కిలిగింతలతోనే 20 సెకన్లలో మీ భాగస్వామిని నవ్వించండి. | सिर्फ़ गुदगुदी करके 20 सेकंड में पार्टनर को हँसाइए।",
+"Let {name} send one message from your phone to a friend (they show you first).":
+"Let {name} send one message from your phone to any friend they pick. | உங்க போன்ல இருந்து {name} அவங்க தேர்ந்தெடுக்கிற எந்த நண்பருக்கும் ஒரு மெசேஜ் அனுப்பலாம். | మీ ఫోన్ నుంచి {name} వాళ్లు ఎంచుకున్న ఏ ఫ్రెండ్‌కైనా ఒక మెసేజ్ పంపొచ్చు. | {name} आपके फ़ोन से अपनी पसंद के किसी भी दोस्त को एक मैसेज भेज सकते हैं।",
+"Let the group post a silly story on your account (you approve it first).":
+"Let the group make a silly story for your account. It stays up for an hour. | உங்க கணக்குக்கு குழு ஒரு வேடிக்கையான ஸ்டோரி செய்யும். அது ஒரு மணி நேரம் அப்படியே இருக்கும். | మీ అకౌంట్ కోసం గుంపు ఒక సిల్లీ స్టోరీ చేస్తుంది. అది గంట పాటు ఉంటుంది. | ग्रुप आपके अकाउंट के लिए एक मज़ेदार स्टोरी बनाएगा, जो एक घंटे तक रहेगी।",
+"What's one secret wish you'd like to try together, as long as you both agree?":
+"What's one secret wish you'd like to try together? Say it to your partner's face. | சேர்ந்து செஞ்சு பார்க்க ஆசைப்படுற ஒரு ரகசிய ஆசை என்ன? உங்க துணை முகத்தைப் பார்த்துச் சொல்லுங்க. | కలిసి ప్రయత్నించాలనుకునే ఒక రహస్య కోరిక ఏది? మీ భాగస్వామి ముఖం చూస్తూ చెప్పండి. | साथ में आज़माने वाली आपकी एक छुपी ख़्वाहिश क्या है? पार्टनर की आँखों में देखकर बताइए।",
+"Slow-dance with your partner as close as you're both comfortable.":
+"Slow-dance with your partner, as close as you can get, for one whole song. | ஒரு முழுப் பாட்டுக்கு, முடிஞ்ச அளவு நெருக்கமா உங்க துணையோட மெதுவா ஆடுங்க. | ఒక పాట మొత్తం, వీలైనంత దగ్గరగా మీ భాగస్వామితో నెమ్మదిగా డాన్స్ చేయండి. | एक पूरे गाने तक, जितना हो सके उतना क़रीब होकर पार्टनर के साथ धीमा डांस कीजिए।",
 }

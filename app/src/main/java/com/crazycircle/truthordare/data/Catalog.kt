@@ -105,6 +105,8 @@ class Catalog(
     fun isHand(i: Int) = flags[i].toInt() and 4 != 0
     /** The dare names another player ({name}), so it only works in a group game. */
     fun needsName(i: Int) = flags[i].toInt() and 8 != 0
+    /** Two people touch (hug, slow dance, kiss on the hand). The card shows "Both say yes first". */
+    fun isContact(i: Int) = flags[i].toInt() and 16 != 0
     fun isAdultOnly(i: Int) = masks[i] and Tag.EIGHTEEN != 0
     fun isSpecial(i: Int) = masks[i] != Tag.GEN && masks[i] != Tag.ADULT
 
@@ -178,6 +180,7 @@ class Catalog(
                 if ('r' in p[3]) f = f or 2
                 if ('h' in p[3]) f = f or 4
                 if ('n' in p[3]) f = f or 8
+                if ('c' in p[3]) f = f or 16
                 flags[i] = f.toByte()
                 keys[i] = p[4]
             }

@@ -85,6 +85,8 @@
     <string name="wild_10">ఫ్రీజ్: ఈ రౌండ్‌లో ఎప్పుడు \"ఫ్రీజ్\" అన్నా అందరూ 10 సెకన్లు కదలకూడదు.</string>
     <string name="wild_11">రివర్స్: ఆట ఇకపై వ్యతిరేక దిశలో సాగుతుంది.</string>
     <string name="wild_12">గ్రూప్ డేర్: తర్వాతి డేర్‌ను అందరూ కలిసి చేయాలి.</string>
+    <string name="house_rules">ఆట నియమం: ఏ కార్డునైనా ఎవరైనా కారణం చెప్పకుండా స్కిప్ చేయొచ్చు. ఇద్దరూ ఒప్పుకుంటేనే తాకడం.</string>
+    <string name="contact_rule">ఇద్దరూ ఒప్పుకుంటేనే</string>
     <string name="pass_left">ఫ్రీ పాస్‌లు: %d</string>
     <string name="use_pass">పాస్ వాడండి</string>
     <string name="reverse_on">ఆట ఇప్పుడు వ్యతిరేక దిశలో</string>

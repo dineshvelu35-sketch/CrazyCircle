@@ -222,6 +222,8 @@ fun SetupScreen(state: AppState, mode: Mode) {
                 }
             }
             Spacer(Modifier.height(20.dp))
+            HouseRules()
+            Spacer(Modifier.height(14.dp))
             PrimaryButton(stringResource(R.string.start_game), Modifier.fillMaxWidth(), Ic.playTri) {
                 val final = if (solo) listOf(soloName.trim().ifEmpty { you })
                 else names.mapIndexed { i, n -> n.trim().ifEmpty { fallback.getOrElse(i) { "P${i + 1}" } } }
@@ -229,6 +231,21 @@ fun SetupScreen(state: AppState, mode: Mode) {
             }
             Spacer(Modifier.height(28.dp))
         }
+    }
+}
+
+/** The one rule every game runs on: skip anything, and touching needs two yeses. */
+@Composable
+fun HouseRules() {
+    val p = pal()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface)
+            .border(1.dp, p.outline, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Ic.hearts, null, tint = p.primary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(R.string.house_rules), color = p.text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -337,17 +354,10 @@ fun GameScreen(state: AppState, s: Session) {
                 Spacer(Modifier.height(14.dp))
                 if (s.revealed) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (s.passes > 0) {
-                            SecondaryButton(stringResource(R.string.use_pass), Modifier.weight(1f), Ic.skip) { state.skip(usePass = true) }
-                        } else {
-                            SecondaryButton(stringResource(R.string.skip), Modifier.weight(1f), Ic.skip) { state.skip() }
-                        }
+                        SecondaryButton(stringResource(R.string.skip), Modifier.weight(1f), Ic.skip) { state.skip() }
                         PrimaryButton(stringResource(R.string.completed), Modifier.weight(1f), Ic.check) { state.complete() }
                     }
-                    if (s.passes > 0) {
-                        Text(stringResource(R.string.pass_left, s.passes), color = p.muted, style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(top = 8.dp))
-                    }
+
                 }
             }
             Spacer(Modifier.height(24.dp))

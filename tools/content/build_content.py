@@ -20,7 +20,8 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import p_truth as PT, p_dare as PD, p_daily as PY  # noqa: E402
 import h1_classic_kids_family_teens as H1, h2_friends as H2, h3_college_hostel_couples as H3, h4_party_crazy_office_travel as H4, h5_more as H5  # noqa: E402,E501
-import named_dares as ND  # noqa: E402
+import named_dares as ND
+import p_bold as PB  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "content")
@@ -140,6 +141,8 @@ def hand_rows():
                         if t == "dare" and en.startswith(old.rstrip(".")[:60]):
                             parts[:4] = [x.strip().replace("{p}", "{name}") for x in new.split(" | ")]
                             break
+                    if parts[0] in ND.DIRECT:
+                        parts[:4] = [x.strip() for x in ND.DIRECT[parts[0]].split(" | ")]
                     if t == "dare" and any(en.startswith(x.rstrip(".")) for x in ND.TO_TRUTH):
                         t = "truth"
                     if t == "truth" and en in ND.TO_DARE:
@@ -164,6 +167,78 @@ def hand(typ):
         n = sum(1 for it in out if it.key.startswith(f"h.{deck}.{typ[0]}"))
         out.append(Item(typ, tuple(parts[:4]), tags, int(parts[4]), "fh" if funny else "h", f"h.{deck}.{typ[0]}{n}"))
     return out
+
+
+# ---------------- Challenging (v1.4) ----------------
+BOLD_GROUPS = {"btrait", "bconf", "bfix", "broast", "bact", "bhard"}
+HI_K = {"m": "का", "mp": "के", "f": "की"}
+HI_O = {"m": "के", "mp": "के", "f": "की"}
+
+
+def parse_traits():
+    out = []
+    for line in PB.TRAITS.strip().splitlines():
+        en, ta, te, hi, hio, g = [x.strip() for x in line.split(" | ")]
+        out.append({"en": en, "ta": ta, "te": te, "hi": hi, "hio": hio, "k": HI_K[g], "o": HI_O[g]})
+    return out
+
+
+def trait_fill(tpl, x):
+    return (tpl[0].replace("{x}", x["en"]),
+            tpl[1].replace("{x}", x["ta"]),
+            re.sub(r"\{x\} (?=గురించి|విషయంలో)", re.sub("లు$", "ల", x["te"]) + " ", tpl[2]).replace("{x}", x["te"]),
+            tpl[3].replace("{xo}", x["hio"]).replace("{x}", x["hi"]).replace("{k}", x["k"]).replace("{o}", x["o"]))
+
+
+def bold_fixed(block, typ, key):
+    return [Item(typ, tuple(r["t"]), r["tags"], r["lvl"], "h", f"{key}{i}") for i, r in enumerate(parse(block))]
+
+
+def bold_truths():
+    g = defaultdict(list)
+    traits = parse_traits()
+    for qi, q in enumerate(PB.TRAIT_TRUTHS):
+        for xi, x in enumerate(traits):
+            g["btrait"].append(Item("truth", trait_fill(q, x), set(ADULT), 3, "", f"bt.{qi}.{xi}"))
+    for qi, q in enumerate(PB.PARTNER_TRUTHS):
+        for xi, x in enumerate(traits):
+            g["btrait"].append(Item("truth", trait_fill(q, x), {"M"}, 3, "", f"bp.{qi}.{xi}"))
+    for qi, q in enumerate(parse(PB.CONFESS)):
+        for ti, t in enumerate(parse(PT.TOPICS)):
+            if t["t"][0] not in PB.JUICY:
+                continue
+            couple = "M" in t["tags"] or "L" in t["tags"]
+            if couple and "c" in q["flags"]:
+                continue
+            tags = q["tags"] & t["tags"]
+            if tags:
+                g["bconf"].append(Item("truth", tfill(q, t), tags, 3, "", f"bc.{qi}.{ti}"))
+    g["bfix"] = (bold_fixed(PB.BOLD_TRUTHS, "truth", "bf.t") + bold_fixed(PB.KIDS_TRUTHS, "truth", "bf.kt") +
+                 bold_fixed(PB.COUPLE_TRUTHS, "truth", "bf.ct") + bold_fixed(PB.FRIENDS18_TRUTHS, "truth", "bf.zt") +
+                 bold_fixed(PB.COUPLE18_TRUTHS, "truth", "bf.wt"))
+    return g
+
+
+def bold_dares():
+    g = defaultdict(list)
+    for xi, x in enumerate(parse_traits()):
+        g["broast"].append(Item("dare", trait_fill(PB.ROAST_DARE, x), set(ADULT), 3, "f", f"br.{xi}"))
+        g["broast"].append(Item("dare", trait_fill(PB.PARTNER_ROAST, x), {"M"}, 3, "f", f"bpr.{xi}"))
+    for ci, c in enumerate(parse(PD.CATEGORIES)):
+        g["bhard"].append(Item("dare", tuple(PB.HARD_GAME[k].replace("{c}", c["t"][k]) for k in range(4)), set(GEN), 3,
+                               "", f"bh.{ci}"))
+    acts = parse(PD.ACTIONS)
+    for ti, tpl in enumerate(PB.ACT_T):
+        for ai, a in enumerate(acts):
+            if "t" not in a["flags"] or "as if" in a["t"][0] or (ti == 0 and "{name}" in a["t"][0]):
+                continue
+            tags = a["tags"] & tagset(tpl[4])
+            if tags:
+                g["bact"].append(Item("dare", tuple(tpl[i].replace("{a}", a["t"][i]) for i in range(4)), tags, 3, "f", f"ba.{ti}.{ai}"))
+    g["bfix"] = (bold_fixed(PB.BOLD_DARES, "dare", "bf.d") + bold_fixed(PB.KIDS_DARES, "dare", "bf.kd") +
+                 bold_fixed(PB.COUPLE_DARES, "dare", "bf.cd") + bold_fixed(PB.FRIENDS18_DARES, "dare", "bf.zd") +
+                 bold_fixed(PB.COUPLE18_DARES, "dare", "bf.wd"))
+    return g
 
 
 # ---------------- truths ----------------
@@ -208,7 +283,10 @@ def truths():
         for i, x in enumerate(pools[name]):
             g["rate"].append(Item("truth", fill(PT.RATE_T, x=x["t"]), GEN, 1, "r", f"rt.{name[:2]}.{i}"))
     g["hand"] = hand("truth")
-    return g, ["hand", "topic", "likely", "pick", "rate"], "wr"
+    g.update(bold_truths())
+    # Would-you-rather and quick picks share the filler slot, so the bold Challenging cards fit in 6,450.
+    g["easyfill"] = g.pop("wr") + g.pop("pick")
+    return g, ["hand", "topic", "likely", "rate"] + sorted(BOLD_GROUPS & set(g)), "easyfill"
 
 
 # ---------------- dares ----------------
@@ -365,6 +443,30 @@ KISS = re.compile(r"\bkiss", re.I)
 SOMEONE = re.compile(r"(?<!like )\b(someone|somebody|the person (on|to) your (left|right)|the person opposite|"
                      r"the person next to you|a volunteer|whoever|someone here)\b", re.I)
 
+# No hedging inside a card: the house rule at setup covers consent and skipping for every card.
+HEDGE = re.compile(r"\b(if (you're|you are|they're|they are|both of you are|you're both|your partner is) "
+                   r"(comfortable|okay|ok|fine|up for it)|if they (agree|say yes)|if you both agree|if you want( to)?|"
+                   r"if possible|if it's (fine|okay) to share|only if|keep it (decent|sweet|clean)|nothing mean|"
+                   r"you can skip|or do two dares instead|with their okay|you approve it first|they show you first|as long as|"
+                   r"is okay with it|(you're|you are) both comfortable)\b", re.I)
+# Nothing that can hurt: breath holding, spinning, eating odd things, heights, fire, water challenges.
+DANGER = re.compile(r"\b(hold your breath|spin (around|yourself|in circles)|dizzy|raw (egg|onion|chilli)|chill?i|"
+                    r"hot sauce|wasabi|drink\w* \w+ in one go|chug|ice cube|ice water|stand on (a|the) (chair|table|sofa)|(?<!pretend to )climb|"
+                    r"jump (off|from)|handstand|headstand|cartwheel|blindfold(ed)? (and )?walk|swallow|candle|"
+                    r"spoonful of (salt|sugar|chilli)|outside alone|run outside)\b", re.I)
+# Dares where two people touch. The app tags these "Both say yes".
+CONTACT = re.compile(r"\b(kiss(es)?|hug|back hug|hold(ing)? (hands|{name}'s hand|your partner's hand|your partner close)|"
+                     r"lap|shoulder rub|rub {name}'s shoulders|shoulder massage|massage|tickl\w*|cheek to cheek|"
+                     r"slow-dance|back to back|hands on shoulders|feed your partner|into {name}'s ear|into their ear|"
+                     r"fingers through|palm|noses almost touching|piggyback)\b", re.I)
+
+
+def is_contact(it):
+    if it.type != "dare":
+        return False
+    en = it.text[0].replace("flying kiss", "")
+    return bool(CONTACT.search(en))
+
 
 def pick(groups, fixed, filler, target, seed):
     rng = random.Random(seed)
@@ -399,12 +501,19 @@ def main():
             groups.update(fg)
             groups.update(mg)
             fixed = fixed + ffixed + mfixed + [mfill]
-            groups["fill"] = groups.pop("like") + groups.pop("sell")
+            groups.update(bold_dares())
+            fixed = [f for f in fixed if f != "catcon"] + sorted(BOLD_GROUPS & set(groups))
+            groups["fill"] = groups.pop("like") + groups.pop("sell") + groups.pop("catcon")
             filler = "fill"
             for its in groups.values():
                 for it in its:
                     it.type = "dare"
         items = pick(groups, fixed, filler, TARGET[typ], seed)
+        # Challenging is only the bold stuff: hand-written cards and the v1.4 pools. Older template cards that
+        # sat at level 3 (sell a torch, invent a festival) are Medium now. 18+ topic cards keep their level.
+        for it in items:
+            if it.lvl == 3 and it.grp != "hand" and it.grp not in BOLD_GROUPS and not it.tags & EIGHTEEN:
+                it.lvl = 2
         avail = {k: len(v) for k, v in groups.items()}
         used = Counter(it.grp for it in items)
         report.append((typ, len(items), avail, used))
@@ -439,6 +548,12 @@ def main():
             errors.append(f"kiss outside 18+: {it.text[0]}")
         if it.tags & EIGHTEEN and not it.tags <= EIGHTEEN:
             errors.append(f"18+ card leaks into other decks {sorted(it.tags)}: {it.text[0]}")
+        m = HEDGE.search(it.text[0])
+        if m:
+            errors.append(f"hedging '{m.group(0)}': {it.text[0]}")
+        m = DANGER.search(it.text[0])
+        if m:
+            errors.append(f"risky task '{m.group(0)}': {it.text[0]}")
         if it.type == "dare" and SOMEONE.search(it.text[0]):
             errors.append(f"dare names nobody in particular: {it.text[0]}")
         if "{name}" in it.text[0] and not all("{name}" in x for x in it.text):
@@ -454,6 +569,7 @@ def main():
     with open(os.path.join(OUT, "meta.tsv"), "w", encoding="utf-8") as f:
         for it in all_items:
             flags = it.flags + ("n" if "{name}" in it.text[0] else "")   # n = names another player
+            flags += "c" if is_contact(it) else ""                         # c = touching, both say yes first
             f.write(f"{it.type}\t{it.lvl}\t{mask(it.tags)}\t{flags or '-'}\t{it.key}\n")
     for li, lang in enumerate(LANGS):
         with open(os.path.join(OUT, f"{lang}.txt"), "w", encoding="utf-8") as f:
