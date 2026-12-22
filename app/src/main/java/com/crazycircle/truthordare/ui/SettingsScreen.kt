@@ -1,10 +1,7 @@
 package com.crazycircle.truthordare.ui
 
-import android.Manifest
 import android.app.Activity
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,11 +46,10 @@ import androidx.compose.ui.unit.dp
 import com.crazycircle.truthordare.BuildConfig
 import com.crazycircle.truthordare.R
 import com.crazycircle.truthordare.data.Level
-import com.crazycircle.truthordare.notify.Reminder
 import com.crazycircle.truthordare.util.Links
 import com.crazycircle.truthordare.util.Share
 
-private enum class Pick { NONE, LANG, THEME, LEVEL, TIMER, HOUR, RESET }
+private enum class Pick { NONE, LANG, THEME, LEVEL, TIMER, RESET }
 
 @Composable
 fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
@@ -62,11 +58,6 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
     val act = ctx as? Activity
     var pick by remember { mutableStateOf(Pick.NONE) }
     var customs by remember { mutableStateOf(false) }
-    val denied = stringResource(R.string.notif_denied)
-
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) state.setReminderOn(true) else { state.setReminderOn(false); state.toast = denied }
-    }
 
     if (customs) {
         CustomChallenges(state) { customs = false }
@@ -82,7 +73,6 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
         "light" -> stringResource(R.string.theme_light); "dark" -> stringResource(R.string.theme_dark)
         else -> stringResource(R.string.theme_system)
     }
-    val hourText = hourLabel(state.reminderHour)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(stringResource(R.string.settings_title))
@@ -101,16 +91,6 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
                 SwitchRow(Ic.speaker, stringResource(R.string.sound), state.sound) { state.setSoundOn(it) }
                 Divider()
                 SwitchRow(Ic.vibrate, stringResource(R.string.vibration), state.vibration) { state.setVibrationOn(it) }
-                Divider()
-                SwitchRow(Ic.bell, stringResource(R.string.reminder), state.reminder, stringResource(R.string.reminder_sub, hourText)) { on ->
-                    if (on && Build.VERSION.SDK_INT >= 33 && !Reminder.canNotify(ctx)) {
-                        permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else state.setReminderOn(on)
-                }
-                if (state.reminder) {
-                    Divider()
-                    Row1(Ic.clock, stringResource(R.string.reminder_time), hourText) { pick = Pick.HOUR }
-                }
             }
             Spacer(Modifier.height(14.dp))
             Group {
@@ -172,14 +152,6 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
             listOf(15, 30, 45, 60, 90).map { it.toString() to stringResource(R.string.seconds, it) },
             state.timerSeconds.toString(), { pick = Pick.NONE },
         ) { v -> pick = Pick.NONE; state.setTimer(v.toInt()) }
-        Pick.HOUR -> Choice(
-            stringResource(R.string.reminder_time),
-            listOf(7, 9, 12, 17, 19, 21).map { it.toString() to hourLabel(it) },
-            state.reminderHour.toString(), { pick = Pick.NONE },
-        ) { v ->
-            pick = Pick.NONE
-            state.changeReminderHour(v.toInt())
-        }
         Pick.RESET -> AlertDialog(
             onDismissRequest = { pick = Pick.NONE },
             title = { Text(stringResource(R.string.reset_progress)) },
@@ -191,10 +163,6 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
     }
 }
 
-fun hourLabel(h: Int): String {
-    val hh = if (h % 12 == 0) 12 else h % 12
-    return "$hh:00 " + if (h < 12) "AM" else "PM"
-}
 
 @Composable
 private fun Group(content: @Composable () -> Unit) {

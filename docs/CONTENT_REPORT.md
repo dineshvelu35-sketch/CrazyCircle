@@ -5,8 +5,8 @@ No line repeats in any language (checked on every build).
 
 | Type | Count | Easy | Medium | Challenging | Kids-safe | 18+ only |
 |---|---|---|---|---|---|---|
-| truth | 5000 | 3239 | 1260 | 501 | 3087 | 376 |
-| dare | 5000 | 1716 | 2715 | 569 | 3530 | 40 |
+| truth | 5000 | 3220 | 1233 | 547 | 3049 | 410 |
+| dare | 5000 | 1674 | 2697 | 629 | 3409 | 120 |
 | funny | 2000 | 152 | 1716 | 132 | 1896 | 0 |
 | mini | 2000 | 188 | 1576 | 236 | 1922 | 0 |
 | daily | 3650 | 3650 | 0 | 0 | 3650 | 0 |
@@ -17,31 +17,33 @@ No line repeats in any language (checked on every build).
 
 | Deck | Hand-written truths | Hand-written dares | Truths | Dares | Funny | Mini-games |
 |---|---|---|---|---|---|---|
-| Classic | 20 | 20 | 3736 | 3580 | 1916 | 1937 |
-| Kids | 20 | 20 | 3087 | 3530 | 1896 | 1922 |
-| Family | 20 | 20 | 3765 | 3590 | 1920 | 1940 |
-| Teens | 20 | 20 | 3958 | 3695 | 1940 | 1955 |
-| Friends | 20 | 20 | 4102 | 3855 | 1960 | 1970 |
-| Friends Funny | 20 | 20 | 4102 | 3855 | 1960 | 1970 |
-| Friends 18+ | 20 | 20 | 4290 | 3875 | 1960 | 1970 |
-| Best Friends | 20 | 20 | 4102 | 3855 | 1960 | 1970 |
-| College | 20 | 20 | 4042 | 3945 | 1952 | 1964 |
-| Hostel | 20 | 20 | 4012 | 3880 | 1948 | 1961 |
-| Couples Romantic | 20 | 20 | 195 | 450 | 28 | 21 |
-| Couples 18+ | 20 | 20 | 383 | 470 | 28 | 21 |
-| Party | 20 | 20 | 3955 | 3695 | 1940 | 1955 |
-| Crazy | 20 | 20 | 3778 | 3580 | 1916 | 1937 |
-| Office | 20 | 20 | 3982 | 3980 | 1944 | 1958 |
-| Travel | 20 | 20 | 3778 | 3580 | 1916 | 1937 |
+| Classic | 24 | 24 | 3661 | 3459 | 1916 | 1937 |
+| Kids | 24 | 24 | 3049 | 3409 | 1896 | 1922 |
+| Family | 25 | 26 | 3691 | 3471 | 1920 | 1940 |
+| Teens | 26 | 24 | 3885 | 3574 | 1940 | 1955 |
+| Friends | 25 | 24 | 4028 | 3734 | 1960 | 1970 |
+| Friends Funny | 24 | 23 | 4027 | 3733 | 1960 | 1970 |
+| Friends 18+ | 40 | 61 | 4236 | 3795 | 1960 | 1970 |
+| Best Friends | 22 | 23 | 4025 | 3733 | 1960 | 1970 |
+| College | 22 | 23 | 3965 | 3823 | 1952 | 1964 |
+| Hostel | 22 | 22 | 3935 | 3757 | 1948 | 1961 |
+| Couples Romantic | 26 | 26 | 201 | 456 | 28 | 21 |
+| Couples 18+ | 34 | 59 | 403 | 515 | 28 | 21 |
+| Party | 26 | 24 | 3882 | 3574 | 1940 | 1955 |
+| Crazy | 22 | 22 | 3701 | 3457 | 1916 | 1937 |
+| Office | 23 | 22 | 3906 | 3857 | 1944 | 1958 |
+| Travel | 23 | 22 | 3702 | 3457 | 1916 | 1937 |
 
 ## How each type is built
 
-- **truth**: hand 320 of 320, likely 40 of 40, pick 1740 of 1740, rate 55 of 55, topic 2167 of 2167, wr 678 of 1770
-- **dare**: hand 320 of 320, like 2930 of 3690, limit 580 of 580, phys 540 of 540, tdare 630 of 630
+- **truth**: hand 399 of 399, likely 40 of 40, pick 1740 of 1740, rate 55 of 55, topic 2167 of 2167, wr 599 of 1770
+- **dare**: hand 445 of 445, like 2805 of 3690, limit 580 of 580, phys 540 of 540, tdare 630 of 630
 - **funny**: imp 160 of 160, obj 400 of 400, sell 1188 of 2250, tfun 252 of 252
 - **mini**: cat 240 of 240, catcon 1251 of 1320, impg 80 of 80, objg 150 of 150, styg 90 of 90, topg 189 of 189
 - **daily**: ask 1556 of 15048, learn 360 of 360, photo 600 of 600, send 714 of 714, with 420 of 420
 
-Every deck has 20 truths and 20 dares written by hand for that deck only (the `hand` group); the app
-serves those first. The rest are built from hand-written pools with templates that carry the right
-grammatical case for each language. 18+ cards carry a single 18+ letter, so no other deck can draw them.
+Every deck has at least 20 truths and 20 dares written by hand for it (the `hand` group), spread over
+the three levels; the app serves those first. A hand-written card can sit in two decks when it fits both.
+Each card has exactly one level, so Easy, Medium and Challenging never share a card. The rest are built
+from hand-written pools with templates that carry the right grammatical case for each language.
+18+ cards carry only 18+ letters, so no other deck can draw them.

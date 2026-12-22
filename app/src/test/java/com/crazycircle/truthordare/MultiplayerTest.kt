@@ -81,6 +81,27 @@ class MultiplayerTest {
         assertFalse("round the circle needs no bottle", o.needsSpin)
     }
 
+    @Test fun twoOfTheSameInARowForcesTheOther() {
+        var s = game(2, TurnOrder.IN_ORDER)
+        val p1 = s.current
+        assertNull(s.forcedPick())
+        s = s.chose("dare").advance(Random(1))          // P1 dare
+        s = s.chose("truth").advance(Random(1))         // P2 truth
+        assertEquals(p1, s.current); assertNull(s.forcedPick())
+        s = s.chose("dare").advance(Random(1))          // P1 dare again (2 in a row)
+        s = s.advance(Random(1))
+        assertEquals(p1, s.current)
+        assertEquals("truth", s.forcedPick())           // third time must be a truth
+        s = s.chose("truth")
+        assertNull(s.forcedPick())                      // run resets
+        val other = s.players.first { it.id != p1 }.id
+        assertNull(s.forcedPick(other))
+        // survives save and load
+        var t = game(3, TurnOrder.IN_ORDER).chose("truth").chose("truth")
+        t = Codec.session(Codec.session(t))!!
+        assertEquals("dare", t.forcedPick())
+    }
+
     @Test fun drawingACardCountsAsSpun() {
         val s = game(3, TurnOrder.BOTTLE).withCard(Card("truth", 3), hidden = true)
         assertFalse(s.needsSpin); assertFalse(s.revealed)

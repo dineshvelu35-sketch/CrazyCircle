@@ -41,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.text.TextStyle
@@ -164,16 +165,18 @@ fun Tile(
     subtitle: String? = null,
     selected: Boolean = false,
     badge: String? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val p = pal()
     Row(
         modifier
             .heightIn(min = 64.dp)
+            .alpha(if (enabled) 1f else 0.35f)
             .clip(RoundedCornerShape(18.dp))
             .background(color)
             .then(if (selected) Modifier.border(2.dp, p.text, RoundedCornerShape(18.dp)) else Modifier)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

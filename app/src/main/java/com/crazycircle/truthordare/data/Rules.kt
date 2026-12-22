@@ -47,10 +47,7 @@ enum class Achievement(val id: String, val stat: String, val target: Int) {
     DARES("dares", Stat.DARES, 25),
     FUNNY("funny", Stat.FUNNIES, 25),
     MINI("mini", Stat.MINIS, 25),
-    WHEEL("wheel", Stat.WHEEL, 10),
     BOTTLE("bottle", Stat.BOTTLE, 10),
-    BOX("box", Stat.BOX, 10),
-    RAPID("rapid", Stat.RAPID_BEST, 10),
     CREATOR("creator", Stat.CUSTOMS, 5),
     DAILY7("daily7", Stat.DAILY, 7);
 
@@ -78,7 +75,13 @@ data class Card(
 data class CustomChallenge(val id: Long, val kind: String, val text: String)
 
 /** One person at the table. Ids stay stable when names change or others leave. No scores: this is a party game. */
-data class Player(val id: Int, val name: String, val turns: Int = 0)
+data class Player(
+    val id: Int,
+    val name: String,
+    val turns: Int = 0,
+    val lastPick: String = "",   // "truth" or "dare"
+    val pickRun: Int = 0,        // how many times in a row they picked lastPick
+)
 
 /**
  * BOTTLE: the bottle is spun every turn and lands on someone fair. IN_ORDER: around the circle.
@@ -130,6 +133,28 @@ data class Session(
     }
 
     fun afterSpin(): Session = copy(spun = true)
+
+    /**
+     * Two truths (or two dares) in a row and the next pick must be the other one. Returns the pick the player
+     * has to take this turn, or null if they can choose freely.
+     */
+    fun forcedPick(id: Int = current): String? {
+        val p = player(id) ?: return null
+        if (p.pickRun < MAX_SAME_PICK) return null
+        return if (p.lastPick == "truth") "dare" else if (p.lastPick == "dare") "truth" else null
+    }
+
+    /** Records that the current player picked Truth or Dare. */
+    fun chose(kind: String): Session {
+        if (kind != "truth" && kind != "dare") return this
+        return copy(players = players.map {
+            when {
+                it.id != current -> it
+                it.lastPick == kind -> it.copy(pickRun = it.pickRun + 1)
+                else -> it.copy(lastPick = kind, pickRun = 1)
+            }
+        })
+    }
 
     /** Ends the current player's turn and picks who goes next. */
     fun advance(rnd: Random): Session {
@@ -185,6 +210,7 @@ data class Session(
         const val MAX_SEEN = 3000
         const val MAX_PLAYERS = 30
         const val MAX_NAME = 20
+        const val MAX_SAME_PICK = 2
 
         fun start(id: Long, mode: Mode, level: Level, names: List<String>, order: TurnOrder, rnd: Random): Session {
             val players = names.map { it.trim() }.filter { it.isNotEmpty() }.take(MAX_PLAYERS)

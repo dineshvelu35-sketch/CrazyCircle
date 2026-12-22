@@ -87,7 +87,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Belt and braces for the theme inversion bug: some phones apply "dark mode for all apps" to the window
+        // itself. Switching force-dark off on the decor view stops them repainting our colours.
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.decorView.isForceDarkAllowed = false
+        // The daily reminder was removed in 1.2.0; drop its notification channel from older installs.
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            (getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)?.deleteNotificationChannel("daily")
+        }
         val store = Store(this)
+        // Paint the very first frame in the theme the app will use, so there is no light/dark flash and the
+        // status bar icons are right from the start (before this, Compose fixed them a frame later).
+        val startDark = when (store.theme) {
+            "light" -> false
+            "dark" -> true
+            else -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        val clear = android.graphics.Color.TRANSPARENT
+        val bars = if (startDark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        window.setBackgroundDrawable(ColorDrawable((if (startDark) MidnightCharm else SunshinePop).bg.toArgb()))
         val feedback = Feedback(this).also { fx = it }
         val state = AppState(this, store, ContentRepo(applicationContext), feedback)
         setContent {

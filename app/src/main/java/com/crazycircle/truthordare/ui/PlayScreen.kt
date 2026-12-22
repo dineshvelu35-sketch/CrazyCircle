@@ -61,7 +61,6 @@ fun PlayScreen(state: AppState, askAge: () -> Unit) {
     val s = state.session
     when {
         state.tool == Tool.PLAYERS && s != null -> PlayersScreen(state, s)
-        state.tool != Tool.NONE && state.tool != Tool.PLAYERS -> ToolScreen(state)
         state.showSetup -> SetupScreen(state, state.setupMode)
         s == null || state.pickingMode -> ModePicker(state, askAge)
         else -> GameScreen(state, s)
@@ -318,14 +317,20 @@ fun GameScreen(state: AppState, s: Session) {
                 PlayerStrip(state, s)
             }
             Spacer(Modifier.height(14.dp))
+            // Only Truth or Dare. After two of the same in a row, the other one is the only choice.
+            val forced = if (s.card == null) s.forcedPick() else null
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile(stringResource(R.string.type_truth), Ic.bubble, p.truth, Modifier.weight(1f)) { state.draw("truth") }
-                Tile(stringResource(R.string.type_dare), Ic.bolt, p.dare, Modifier.weight(1f)) { state.draw("dare") }
+                Tile(stringResource(R.string.type_truth), Ic.bubble, p.truth, Modifier.weight(1f).heightIn(min = 84.dp),
+                    enabled = s.card == null && forced != "dare") { state.draw("truth") }
+                Tile(stringResource(R.string.type_dare), Ic.bolt, p.dare, Modifier.weight(1f).heightIn(min = 84.dp),
+                    enabled = s.card == null && forced != "truth") { state.draw("dare") }
             }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile(stringResource(R.string.mystery_chip), Ic.gift, p.orchid, Modifier.weight(1f)) { state.draw("any", hidden = true) }
-                Tile(stringResource(R.string.rapid_chip), Ic.timer, p.butter, Modifier.weight(1f)) { state.tool = Tool.RAPID }
+            if (forced != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(if (forced == "truth") R.string.forced_truth else R.string.forced_dare, s.currentPlayer),
+                    color = p.text, style = MaterialTheme.typography.bodyMedium,
+                )
             }
             Spacer(Modifier.height(16.dp))
             val card = s.card
@@ -355,8 +360,6 @@ fun GameScreen(state: AppState, s: Session) {
                     }
                 }
             }
-            SectionTitle(stringResource(R.string.tools_title))
-            ToolRow(state)
             Spacer(Modifier.height(24.dp))
             }
         }
@@ -497,44 +500,3 @@ fun PlayersScreen(state: AppState, s: Session) {
     }
 }
 
-// ---------------- tools grid ----------------
-data class ToolDef(val tool: Tool?, val label: Int, val icon: ImageVector)
-
-// The bottle is not here: in a group game every turn already starts with it.
-val TOOLS = listOf(
-    ToolDef(Tool.WHEEL, R.string.tool_wheel, Ic.wheel),
-    ToolDef(Tool.BOX, R.string.tool_box, Ic.box),
-    ToolDef(Tool.WILD, R.string.tool_wild, Ic.cards),
-    ToolDef(null, R.string.tool_surprise, Ic.shuffle),
-    ToolDef(Tool.MINI, R.string.tool_mini, Ic.puzzle),
-)
-
-@Composable
-fun ToolRow(state: AppState) {
-    val p = pal()
-    val surprise = stringResource(R.string.surprise_hint)
-    val tools = TOOLS
-    tools.chunked(3).forEachIndexed { r, row ->
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEachIndexed { c, t ->
-                val color: Color = p.tiles[(r * 3 + c + 2) % p.tiles.size]
-                Column(
-                    Modifier.weight(1f).heightIn(min = 92.dp).clip(RoundedCornerShape(18.dp)).background(color)
-                        .clickable {
-                            if (t.tool == null) {
-                                state.toast = surprise
-                                state.tool = listOf(Tool.WHEEL, Tool.BOX, Tool.WILD, Tool.MINI, Tool.RAPID).random()
-                            } else state.tool = t.tool
-                            state.fx.play(Sfx.WHOOSH)
-                        }
-                        .padding(12.dp),
-                ) {
-                    Icon(t.icon, null, tint = p.onTile, modifier = Modifier.size(26.dp))
-                    Spacer(Modifier.height(10.dp))
-                    Text(stringResource(t.label), color = p.onTile, style = MaterialTheme.typography.labelMedium, maxLines = 2)
-                }
-            }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
-}

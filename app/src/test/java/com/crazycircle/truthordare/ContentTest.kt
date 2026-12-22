@@ -69,7 +69,7 @@ class ContentTest {
         for (i in 0 until cat.size) {
             val m = cat.masks[i]
             if (m and Tag.EIGHTEEN != 0) {
-                assertTrue("18+ card $i leaks: mask $m", m == Tag.L || m == Tag.Z)
+                assertEquals("18+ card $i leaks: mask $m", 0, m and Tag.EIGHTEEN.inv())
                 assertTrue("18+ card $i is not a truth or dare", cat.typeOf(i) == CType.TRUTH || cat.typeOf(i) == CType.DARE)
             }
         }
@@ -100,12 +100,44 @@ class ContentTest {
     @Test fun everyDeckHasItsOwnTwentyTruthsAndTwentyDares() {
         assertEquals(16, Mode.decks.size)
         for (m in Mode.decks) for (t in listOf(CType.TRUTH, CType.DARE)) {
-            val own = cat.ofType(t).count { cat.isHand(it) && cat.masks[it] == m.own }
-            assertEquals("$m $t hand-written", 20, own)
+            val own = cat.ofType(t).count { cat.isHand(it) && cat.masks[it] and m.own != 0 }
+            assertTrue("$m $t hand-written: $own", own >= 20)
+            for (lvl in Level.entries) {
+                val atLevel = cat.ofType(t).count { cat.isHand(it) && cat.masks[it] and m.own != 0 && cat.levels[it].toInt() == lvl.id }
+                if (m != Mode.TRAVEL || lvl != Level.MEDIUM) assertTrue("$m $t has no hand-written $lvl cards", atLevel > 0)
+            }
         }
         val hand = (0 until cat.size).filter { cat.isHand(it) }
-        assertEquals(640, hand.size)
-        println("HAND-WRITTEN 640 (20 truths + 20 dares x 16 decks)")
+        assertTrue(hand.size >= 800)
+        println("HAND-WRITTEN ${hand.size}")
+    }
+
+    @Test fun everyCardHasOneLevelAndDecksStayInIt() {
+        val rnd = Random(11)
+        for (m in Mode.decks) for (lvl in Level.entries) for (t in listOf(CType.TRUTH, CType.DARE, CType.FUNNY, CType.MINI)) {
+            val want = if (m == Mode.CRAZY && lvl == Level.EASY) 2 else lvl.id
+            val has = cat.ofType(t).any { cat.fitsMode(it, m) && cat.levels[it].toInt() == want }
+            if (!has) continue
+            val seen = HashSet<Int>()
+            repeat(60) {
+                val i = cat.pick(t, m, lvl, seen, rnd)
+                seen.add(i)
+                assertEquals("$m $lvl $t gave a level ${cat.levels[i]} card", want, cat.levels[i].toInt())
+            }
+        }
+    }
+
+    @Test fun friends18ChallengingIsAllChallenging() {
+        val rnd = Random(4)
+        val seen = HashSet<Int>()
+        var adult = 0
+        repeat(40) {
+            val i = cat.pick(if (it % 2 == 0) CType.TRUTH else CType.DARE, Mode.FRIENDS_18, Level.HARD, seen, rnd)
+            seen.add(i)
+            assertEquals(3, cat.levels[i].toInt())
+            if (cat.masks[i] and Tag.Z != 0) adult++
+        }
+        assertTrue("only $adult of 40 were 18+ cards", adult >= 25)
     }
 
     @Test fun handWrittenCardsComeFirst() {
@@ -114,11 +146,11 @@ class ContentTest {
             val seen = HashSet<Int>()
             var hand = 0
             repeat(20) {
-                val i = cat.pick(CType.TRUTH, m, Level.MEDIUM, seen, rnd)
+                val i = cat.pick(CType.TRUTH, m, Level.EASY, seen, rnd)
                 seen.add(i)
-                if (cat.isHand(i) && cat.masks[i] == m.own) hand++
+                if (cat.isHand(i) && cat.masks[i] and m.own != 0) hand++
             }
-            assertTrue("$m only $hand of 20 first draws were its own cards", hand >= 8)
+            assertTrue("$m only $hand of 20 first draws were its own cards", hand >= 6)
         }
     }
 

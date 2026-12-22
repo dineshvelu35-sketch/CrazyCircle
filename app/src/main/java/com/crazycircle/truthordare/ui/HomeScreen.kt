@@ -32,7 +32,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.crazycircle.truthordare.notify.Reminder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -140,13 +139,6 @@ fun HomeScreen(state: AppState, dark: Boolean, askAge: () -> Unit) {
                     }
                 }
             }
-            ReminderPrompt(state)
-            Spacer(Modifier.height(12.dp))
-            ListCard(
-                icon = Ic.gift, color = p.butter,
-                title = stringResource(R.string.daily_surprise),
-                subtitle = stringResource(R.string.daily_surprise_sub),
-            ) { state.tab = Tab.PLAY; state.showSetup = false; state.tool = Tool.BOX }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -190,27 +182,3 @@ fun ListCard(icon: ImageVector, color: Color, title: String, subtitle: String?, 
     }
 }
 
-/** One-time nudge to switch on the evening reminder (the only notification the app sends). */
-@Composable
-fun ReminderPrompt(state: AppState) {
-    val p = pal()
-    val ctx = LocalContext.current
-    var hidden by remember { mutableStateOf(state.store.prefs.getBoolean("reminder_prompt_hidden", false)) }
-    if (state.reminder || hidden) return
-    val denied = stringResource(R.string.notif_denied)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        state.setReminderOn(ok)
-        if (!ok) state.toast = denied
-    }
-    Spacer(Modifier.height(12.dp))
-    ListCard(
-        icon = Ic.bell, color = p.pink,
-        title = stringResource(R.string.reminder),
-        subtitle = stringResource(R.string.reminder_sub, hourLabel(state.reminderHour)),
-    ) {
-        hidden = true
-        state.store.prefs.edit().putBoolean("reminder_prompt_hidden", true).apply()
-        if (Build.VERSION.SDK_INT >= 33 && !Reminder.canNotify(ctx)) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else state.setReminderOn(true)
-    }
-}

@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import p_truth as PT, p_dare as PD, p_daily as PY  # noqa: E402
-import h1_classic_kids_family_teens as H1, h2_friends as H2, h3_college_hostel_couples as H3, h4_party_crazy_office_travel as H4  # noqa: E402,E501
+import h1_classic_kids_family_teens as H1, h2_friends as H2, h3_college_hostel_couples as H3, h4_party_crazy_office_travel as H4, h5_more as H5  # noqa: E402,E501
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "content")
@@ -123,20 +123,27 @@ ADULT_Q_SKIP = re.compile(r"cried|nobody was watching|in this group|younger self
 
 
 def hand(typ):
-    """The hand-written decks: 20 truths and 20 dares per category, each tagged with only its own deck."""
+    """The hand-written decks: 20 truths and 20 dares per category (h1-h4), plus more cards per deck (h5).
+    A card belongs to its own deck, and to any extra decks named in an optional last column (+deck,+deck)."""
     out = []
-    for mod in (H1, H2, H3, H4):
-        for deck, d in mod.HAND.items():
-            rows = [l for l in d[typ].strip().splitlines() if l.strip()]
-            if len(rows) != 20:
-                raise SystemExit(f"{deck} {typ}: {len(rows)} cards, want 20")
-            for i, line in enumerate(rows):
+    sources = [(m.HAND, 20) for m in (H1, H2, H3, H4)] + [(H5.MORE, None)]
+    for table, want in sources:
+        for deck, d in table.items():
+            rows = [l for l in d.get(typ, "").strip().splitlines() if l.strip()]
+            if want and len(rows) != want:
+                raise SystemExit(f"{deck} {typ}: {len(rows)} cards, want {want}")
+            for line in rows:
                 parts = [p.strip() for p in line.split(" | ")]
-                if len(parts) != 5:
+                if len(parts) not in (5, 6):
                     raise SystemExit(f"bad hand line: {line}")
-                it = Item(typ, tuple(parts[:4]), {HAND_DECKS[deck]}, int(parts[4]),
-                          "fh" if deck == "friends_funny" else "h", f"h.{deck}.{typ[0]}{i}")
-                out.append(it)
+                decks = [deck] + ([x.strip().lstrip("+") for x in parts[5].split(",")] if len(parts) == 6 else [])
+                tags = {HAND_DECKS[x] for x in decks}
+                if tags & EIGHTEEN and not tags <= EIGHTEEN:
+                    raise SystemExit(f"18+ card shared with a non-18+ deck: {line}")
+                funny = "friends_funny" in decks
+                n = sum(1 for it in out if it.key.startswith(f"h.{deck}.{typ[0]}"))
+                out.append(Item(typ, tuple(parts[:4]), tags, int(parts[4]), "fh" if funny else "h",
+                                f"h.{deck}.{typ[0]}{n}"))
     return out
 
 
@@ -410,7 +417,7 @@ def main():
             errors.append(f"no audience: {it.text[0]}")
         if KISS.search(it.text[0]) and not it.tags <= EIGHTEEN:
             errors.append(f"kiss outside 18+: {it.text[0]}")
-        if it.tags & EIGHTEEN and len(it.tags) != 1:
+        if it.tags & EIGHTEEN and not it.tags <= EIGHTEEN:
             errors.append(f"18+ card leaks into other decks {sorted(it.tags)}: {it.text[0]}")
         if it.type in ("funny", "mini", "daily") and it.tags & EIGHTEEN:
             errors.append(f"18+ in {it.type}: {it.text[0]}")
@@ -456,9 +463,11 @@ def main():
     lines += ["", "## How each type is built", ""]
     for typ, n, avail, used in report:
         lines.append(f"- **{typ}**: " + ", ".join(f"{k} {used.get(k, 0)} of {avail[k]}" for k in sorted(avail)))
-    lines += ["", "Every deck has 20 truths and 20 dares written by hand for that deck only (the `hand` group); the app",
-              "serves those first. The rest are built from hand-written pools with templates that carry the right",
-              "grammatical case for each language. 18+ cards carry a single 18+ letter, so no other deck can draw them."]
+    lines += ["", "Every deck has at least 20 truths and 20 dares written by hand for it (the `hand` group), spread over",
+              "the three levels; the app serves those first. A hand-written card can sit in two decks when it fits both.",
+              "Each card has exactly one level, so Easy, Medium and Challenging never share a card. The rest are built",
+              "from hand-written pools with templates that carry the right grammatical case for each language.",
+              "18+ cards carry only 18+ letters, so no other deck can draw them."]
     os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
     with open(os.path.join(ROOT, "docs", "CONTENT_REPORT.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

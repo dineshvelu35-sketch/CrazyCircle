@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- forceDarkAllowed=false stops Android 10+ from auto-inverting our colours (the theme inversion bug). -->
-    <style name="Theme.CrazyCircle" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- The theme inversion bug: in dark mode Android picked values-night (it ranks above values-v29), which had
+         no forceDarkAllowed=false, so phones with "dark mode for all apps" (Xiaomi, Samsung, OnePlus, the
+         developer option) inverted our colours. This copy keeps force-dark off in dark mode too. -->
+    <style name="Theme.CrazyCircle" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/midnight_bg</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

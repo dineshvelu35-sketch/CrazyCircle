@@ -19,7 +19,7 @@ object Codec {
         put("level", s.level.id)
         put("players", JSONArray().apply {
             s.players.forEach {
-                put(JSONObject().put("id", it.id).put("n", it.name).put("t", it.turns))
+                put(JSONObject().put("id", it.id).put("n", it.name).put("t", it.turns).put("lp", it.lastPick).put("lr", it.pickRun))
             }
         })
         put("cur", s.current)
@@ -45,7 +45,7 @@ object Codec {
         val arr = o.getJSONArray("players")
         val players = List(arr.length()) { i ->
             val v = arr.get(i)
-            if (v is JSONObject) Player(v.getInt("id"), v.getString("n"), v.optInt("t"))
+            if (v is JSONObject) Player(v.getInt("id"), v.getString("n"), v.optInt("t"), v.optString("lp"), v.optInt("lr"))
             else Player(i + 1, v.toString()) // version 1 saved plain names
         }.ifEmpty { listOf(Player(1, "1")) }
         val seen = o.optJSONArray("seen")?.let { a -> List(a.length()) { a.getInt(it) } } ?: emptyList()
@@ -147,12 +147,6 @@ class Store(ctx: Context) {
     var vibration: Boolean
         get() = prefs.getBoolean("vibration", true)
         set(v) = prefs.edit().putBoolean("vibration", v).apply()
-    var reminder: Boolean
-        get() = prefs.getBoolean("reminder", false)
-        set(v) = prefs.edit().putBoolean("reminder", v).apply()
-    var reminderHour: Int
-        get() = prefs.getInt("reminder_hour", 19)
-        set(v) = prefs.edit().putInt("reminder_hour", v).apply()
     var timerSeconds: Int
         get() = prefs.getInt("timer", 30)
         set(v) = prefs.edit().putInt("timer", v).apply()
@@ -227,7 +221,7 @@ class Store(ctx: Context) {
         set(v) = prefs.edit().putLong("current_session", v).apply()
 
     fun resetProgress() {
-        val keep = listOf("theme", "lang", "sound", "vibration", "reminder", "reminder_hour", "timer", "level",
+        val keep = listOf("theme", "lang", "sound", "vibration", "timer", "level",
             "adult_ok", "players", "customs", "turn_order", "sessions", "current_session")
         val e = prefs.edit()
         prefs.all.keys.filter { it !in keep }.forEach { e.remove(it) }

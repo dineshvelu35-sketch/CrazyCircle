@@ -117,22 +117,28 @@ class Catalog(
         seen: Set<Int>,
         rnd: Random,
         rapidOnly: Boolean = false,
+        strictLevel: Boolean = false,
     ): Int {
-        val base = ofType(type).filter { fitsMode(it, mode) && (!rapidOnly || isRapid(it)) }
-        if (base.isEmpty()) return -1
+        val inDeck = ofType(type).filter { fitsMode(it, mode) && (!rapidOnly || isRapid(it)) }
+        if (inDeck.isEmpty()) return -1
         val effective = if (mode == Mode.CRAZY && level == Level.EASY) Level.MEDIUM else level
+        // Every card has exactly one level, so Easy, Medium and Challenging never share a card.
+        var base = inDeck.filter { levelMatches(levels[it].toInt(), effective) }
+        if (base.isEmpty()) {
+            if (strictLevel) return -1
+            // Only if a deck has nothing at all at this level: take the closest level, never a random one.
+            base = (1..2).asSequence().flatMap { d -> sequenceOf(effective.id - d, effective.id + d) }
+                .map { l -> inDeck.filter { levels[it].toInt() == l } }.firstOrNull { it.isNotEmpty() } ?: inDeck
+        }
         // The deck's own hand-written cards come first (about 7 draws in 10) until every one has been seen.
-        if (!rapidOnly && mode.own != 0 && rnd.nextInt(100) < 70) {
-            val all = base.filter { isHand(it) && masks[it] and mode.own != 0 && it !in seen }
-            // Easy and Medium stay strict. Hard prefers the bolder hand-written cards, then the rest of the deck's own.
-            val own = if (effective == Level.HARD) all.filter { levels[it] >= 2 }.ifEmpty { all }
-            else all.filter { levelMatches(levels[it].toInt(), effective) }
+        if (!rapidOnly && mode.own != 0 && rnd.nextInt(100) < (if (mode.adult) 90 else 70)) {
+            val own = base.filter { isHand(it) && masks[it] and mode.own != 0 && it !in seen }
             if (own.isNotEmpty()) return own[rnd.nextInt(own.size)]
         }
-        var pool = base.filter { levelMatches(levels[it].toInt(), effective) }.ifEmpty { base }
-        val preferred = when (effective) { Level.EASY -> 1; Level.MEDIUM -> 2; Level.HARD -> 3 }
-        if (effective != Level.EASY && rnd.nextInt(100) < 60) {
-            pool = pool.filter { levels[it].toInt() == preferred }.ifEmpty { pool }
+        var pool = base
+        // 18+ decks also lean on their own 18+ cards after the hand-written ones, so they stay 18+ in feel
+        if (mode.adult && rnd.nextInt(100) < 85) {
+            pool = pool.filter { masks[it] and mode.own != 0 && it !in seen }.ifEmpty { pool }
         }
         if (mode.preferSpecial && rnd.nextInt(100) < 35) {
             pool = pool.filter { isSpecial(it) }.ifEmpty { pool }
@@ -153,11 +159,7 @@ class Catalog(
     }
 
     companion object {
-        fun levelMatches(lvl: Int, level: Level) = when (level) {
-            Level.EASY -> lvl == 1
-            Level.MEDIUM -> lvl <= 2
-            Level.HARD -> lvl >= 2
-        }
+        fun levelMatches(lvl: Int, level: Level) = lvl == level.id
 
         fun parse(lines: List<String>): Catalog {
             val rows = lines.filter { it.isNotBlank() }

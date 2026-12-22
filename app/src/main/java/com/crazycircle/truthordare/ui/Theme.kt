@@ -120,10 +120,18 @@ fun CrazyTheme(p: Palette, content: @Composable () -> Unit) {
         primary = p.primary, onPrimary = p.onPrimary, background = p.bg, onBackground = p.text,
         surface = p.surface, onSurface = p.text, surfaceVariant = p.surface2, onSurfaceVariant = p.muted,
         outline = p.outline,
+        // dialogs, menus and sheets read these; pin them to our palette so nothing falls back to stock colours
+        surfaceContainerLowest = p.bg, surfaceContainerLow = p.surface, surfaceContainer = p.surface,
+        surfaceContainerHigh = p.surface, surfaceContainerHighest = p.surface2, surfaceTint = p.surface,
+        inverseSurface = p.text, inverseOnSurface = p.bg,
     ) else lightColorScheme(
         primary = p.primary, onPrimary = p.onPrimary, background = p.bg, onBackground = p.text,
         surface = p.surface, onSurface = p.text, surfaceVariant = p.surface2, onSurfaceVariant = p.muted,
         outline = p.outline,
+        // dialogs, menus and sheets read these; pin them to our palette so nothing falls back to stock colours
+        surfaceContainerLowest = p.bg, surfaceContainerLow = p.surface, surfaceContainer = p.surface,
+        surfaceContainerHigh = p.surface, surfaceContainerHighest = p.surface2, surfaceTint = p.surface,
+        inverseSurface = p.text, inverseOnSurface = p.bg,
     )
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, typography = typography(), content = content)

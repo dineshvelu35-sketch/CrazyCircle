@@ -156,7 +156,6 @@ def started_activity(since_marker):
 
 def main():
     screen_size()
-    adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
     adb("logcat", "-c")
     adb("shell", "am", "force-stop", PKG)
     launch()
@@ -165,6 +164,11 @@ def main():
     expect("home opens", ["CrazyCircle", "Quick play", "Pick a game mode"], "01_home_light")
     step("no points on home", not any("points" in t.lower() for t in texts()))
     expect("today's challenge on home", ["Today's challenge"], scroll=3)
+    home_all = set()
+    for _ in range(3):
+        home_all |= set(texts())
+        swipe_up()
+    step("no daily surprise or reminder prompt on home", not any(("urprise" in t) or ("eminder" in t) for t in home_all))
     top()
 
     # ---- quick play: the bottle picks first, then truth, favourite, timer, complete ----
@@ -172,7 +176,10 @@ def main():
     expect("group turn starts with the bottle", ["Who's next? Spin the bottle", "Spin"], "02a_bottle_first")
     who = spin("02b_bottle_landed")
     step("bottle lands on a player", who not in (None, "?"), f"who={who}")
-    expect("game table after spin", ["your turn", "Truth", "Dare", "Mystery", "Rapid Fire"], "02_game")
+    expect("game table after spin", ["your turn", "Truth", "Dare"], "02_game")
+    seen = texts()
+    step("only Truth or Dare after the spin (no mystery, rapid fire or game tools)",
+         not any(t in seen for t in ("Mystery", "Rapid Fire", "Game tools", "Spin the wheel", "Mystery box")), f"visible={seen}")
     tap("Truth", scroll=0, exact=True)
     expect("truth card shown", ["Completed", "Skip", "TRUTH"], "03_truth")
     tap("Save to favourites", scroll=2)
@@ -185,19 +192,13 @@ def main():
     nxt = spin()
     step("bottle never picks the same player twice in a row", nxt not in (None, "?", who), f"{who} -> {nxt}")
 
+    # turn 2: the other player takes a dare
     tap("Dare", scroll=0, exact=True)
-    expect("dare card", ["Completed", "DARE"], "04_dare", scroll=1)
+    expect("dare card", ["Completed"], "04_dare", scroll=1)
     tap("Skip", scroll=2, exact=True)
     spin()
 
-    tap("Mystery", scroll=0, exact=True)
-    expect("mystery card hidden", ["Tap to reveal"], "05_mystery_hidden", scroll=1)
-    tap("Tap to reveal", scroll=1)
-    expect("mystery revealed", ["Completed"], scroll=1)
-    tap("Completed", scroll=2, exact=True)
-    spin()
-
-    # ---- share sheet opens and comes back ----
+    # turn 3: first player, second truth in a row (and the share sheet)
     tap("Truth", scroll=0, exact=True)
     if tap("Share", scroll=2, exact=True):
         tap("Share as picture", scroll=0)
@@ -209,42 +210,23 @@ def main():
     tap("Completed", scroll=2, exact=True)
     spin()
 
-    # ---- rapid fire (no scoring, just a count) ----
-    tap("Rapid Fire", scroll=0, exact=True)
-    tap("Start round", scroll=1)
-    for _ in range(3):
-        tap("Next", scroll=0, exact=True, wait=0.6)
-    expect("rapid fire counting", ["3 answered"], "07_rapid")
-    back()
-
-    # ---- tools ----
-    def tool(label, action, wait, expect_texts, name):
-        spin()
-        top()
-        ok = tap(label, scroll=4)
-        if not ok:
-            step(f"open {label}", False)
-            return
-        if action:
-            tap(action, scroll=2, exact=True, wait=wait)
-        expect(f"{label} works", expect_texts, name, scroll=3)
-
-    spin()
-    step("bottle is not a separate tool in a group game", not tap("Spin the bottle", scroll=4, exact=True, wait=0.5))
-    tool("Spin the wheel", "Spin", 5.5, ["Completed"], "08_wheel")
+    # turn 4: the other player
+    tap("Truth", scroll=0, exact=True)
     tap("Completed", scroll=2, exact=True)
-    back()
-    tool("Mystery box", "mystery box", 4.0, ["Completed"], "10_box")
-    tap("Completed", scroll=3, exact=True)
-    back()
-    tool("Wild cards", "Draw a card", 1.5, ["Completed", "WILD CARD"], "11_wild")
-    tap("Completed", scroll=3, exact=True)
-    back()
-    tool("Mini-games", "Draw a card", 1.5, ["Completed", "MINI-GAME"], "12_mini")
-    tap("Completed", scroll=3, exact=True)
-    back()
-    tool("Surprise me", None, 1.0, ["your turn"], "13_surprise")
-    back()
+    third = spin("07a_third_turn")
+
+    # turn 5: first player picked Truth twice, so only Dare is allowed now
+    top()
+    seen = texts()
+    step("third pick is forced after two truths in a row",
+         any("picked Truth twice in a row" in t for t in seen), f"who={third} visible={seen[:12]}")
+    shot("07b_forced_dare")
+    tap("Truth", scroll=0, exact=True, wait=1.0)
+    step("Truth is blocked this turn", not any(t == "Completed" for t in texts()))
+    tap("Dare", scroll=0, exact=True)
+    expect("Dare still works", ["Completed"], "07c_forced_dare_card", scroll=1)
+    tap("Completed", scroll=2, exact=True)
+    spin()
 
     # ---- save and resume ----
     tap("Play", scroll=0, exact=True)
@@ -334,7 +316,7 @@ def main():
     for t in range(9):
         who = spin("32b_spin" if t == 0 else None) or "?"
         order.append(who)
-        tap("Truth", scroll=1, exact=True)
+        tap("Truth" if (t // 3) % 2 == 0 else "Dare", scroll=1, exact=True)   # alternate so nobody gets forced
         tap("Completed", scroll=3, exact=True)
     rounds = [order[i:i + 3] for i in range(0, 9, 3)]
     no_repeat = all(a != b for a, b in zip(order, order[1:]))
@@ -424,9 +406,12 @@ def main():
     tap("Settings", scroll=0, exact=True)
     tap("Sound", scroll=2, exact=True)
     tap("Vibration", scroll=2, exact=True)
-    tap("Daily reminder", scroll=2, exact=True)
-    expect("reminder on", ["Reminder time"], scroll=2)
     shot("23_settings")
+    all_settings = set()
+    for _ in range(4):
+        all_settings |= set(texts())
+        swipe_up()
+    step("no reminder in settings", not any("eminder" in t for t in all_settings))
     top()
 
     # ---- theme: dark, then back to light (pixel check proves no inversion) ----
@@ -449,6 +434,31 @@ def main():
     luma = pixel_luma(f"{OUT}/26_toggle_dark.png", 20, H // 2)
     step("header toggle switches to dark", luma is not None and luma < 60, f"luma={luma}")
     tap("Switch theme", scroll=0)
+
+    # ---- theme inversion: phone in dark mode with "force dark" on, app set to light must stay light ----
+    adb("shell", "cmd", "uimode", "night", "yes")
+    adb("shell", "setprop", "debug.hwui.force_dark", "true")
+    adb("shell", "am", "force-stop", PKG)
+    launch()
+    home()
+    shot("26b_force_dark_light_app")
+    luma = pixel_luma(f"{OUT}/26b_force_dark_light_app.png", 20, H // 2)
+    step("light theme is not inverted when the phone forces dark mode", luma is not None and luma > 200, f"luma={luma}")
+    tap("Settings", scroll=0, exact=True)
+    tap("Theme", scroll=1, exact=True)
+    tap("Same as phone", scroll=0)
+    home()
+    shot("26c_force_dark_follow_phone")
+    luma = pixel_luma(f"{OUT}/26c_force_dark_follow_phone.png", 20, H // 2)
+    step("following a dark phone shows Midnight Charm, not an inverted light theme", luma is not None and luma < 60, f"luma={luma}")
+    adb("shell", "setprop", "debug.hwui.force_dark", "false")
+    adb("shell", "cmd", "uimode", "night", "no")
+    adb("shell", "am", "force-stop", PKG)
+    launch()
+    tap("Settings", scroll=0, exact=True)
+    tap("Theme", scroll=1, exact=True)
+    tap("Sunshine Pop (light)", scroll=0)
+    home()
 
     # ---- languages ----
     for lang, home_word, name in (("தமிழ்", "முகப்பு", "27_tamil"), ("తెలుగు", "హోమ్", "28_telugu"), ("हिन्दी", "होम", "29_hindi")):

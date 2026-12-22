@@ -26,7 +26,7 @@ import com.crazycircle.truthordare.util.Sfx
 import kotlin.random.Random
 
 enum class Tab { HOME, PLAY, REWARDS, SETTINGS }
-enum class Tool { NONE, WHEEL, BOTTLE, BOX, RAPID, WILD, MINI, PLAYERS }
+enum class Tool { NONE, PLAYERS }
 
 /** Everything the screens read, as Compose state, plus the actions that change it. */
 class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo, val fx: Feedback) {
@@ -47,8 +47,6 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     var langPref by mutableStateOf(store.lang)
     var sound by mutableStateOf(store.sound)
     var vibration by mutableStateOf(store.vibration)
-    var reminder by mutableStateOf(store.reminder)
-    var reminderHour by mutableIntStateOf(store.reminderHour)
     var timerSeconds by mutableIntStateOf(store.timerSeconds)
     var defaultLevel by mutableStateOf(Level.of(store.defaultLevel))
     var adultOk by mutableStateOf(store.adultOk)
@@ -219,14 +217,22 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         val s = session
         val mode = s?.mode ?: Mode.CLASSIC
         val level = s?.level ?: defaultLevel
-        val card = makeCard(kind, mode, level, s?.seen?.toHashSet() ?: emptySet()) ?: return null
-        if (s != null) saveSession(s.withCard(card, hidden)) else looseCard = card
+        // Two of the same in a row? Then this turn has to be the other one.
+        val forced = s?.forcedPick()
+        if (forced != null && forced != kind) {
+            toast = ctx.getString(if (forced == "truth") R.string.forced_truth else R.string.forced_dare, s.currentPlayer)
+            fx.buzz(40)
+            return null
+        }
+        val group = s != null && !s.solo
+        val card = makeCard(kind, mode, level, s?.seen?.toHashSet() ?: emptySet(), group = group) ?: return null
+        if (s != null) saveSession(s.chose(kind).withCard(card, hidden)) else looseCard = card
         fx.play(Sfx.POP)
         fx.buzz(12)
         return card
     }
 
-    fun makeCard(kind: String, mode: Mode, level: Level, seen: Set<Int>, rapid: Boolean = false): Card? {
+    fun makeCard(kind: String, mode: Mode, level: Level, seen: Set<Int>, rapid: Boolean = false, group: Boolean = false): Card? {
         if (mode == Mode.CUSTOM || kind == "custom") {
             val pool = customs.filter { kind == "custom" || kind == "any" || it.kind == kind }.ifEmpty { customs }
             if (pool.isEmpty()) {
@@ -237,14 +243,24 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         }
         if (kind == "wild") return Card("wild", wild = rnd.nextInt(1, 13))
         val c = catalog ?: return null
+        val roll = rnd.nextInt(100)
         val type = when (kind) {
             "truth" -> CType.TRUTH
-            "dare" -> if (mode == Mode.FRIENDS_FUNNY && rnd.nextInt(100) < 60) CType.FUNNY else CType.DARE
+            // The Dare button also deals funny acts and, in group games, group mini-games (18+ decks keep to dares)
+            "dare" -> when {
+                mode == Mode.FRIENDS_FUNNY && roll < 60 -> CType.FUNNY
+                mode.adult -> CType.DARE
+                roll < 10 -> CType.FUNNY
+                group && roll < 22 -> CType.MINI
+                else -> CType.DARE
+            }
             "funny" -> CType.FUNNY
             "mini" -> CType.MINI
             else -> listOf(CType.TRUTH, CType.DARE, CType.FUNNY, CType.MINI)[rnd.nextInt(4)]
         }
-        val i = c.pick(type, mode, level, seen, rnd, rapid)
+        val extra = type == CType.FUNNY || type == CType.MINI
+        var i = c.pick(type, mode, level, seen, rnd, rapid, strictLevel = extra && kind == "dare")
+        if (i < 0 && type != CType.TRUTH && type != CType.DARE) i = c.pick(CType.DARE, mode, level, seen, rnd, rapid)
         if (i < 0) return null
         return Card(c.typeOf(i).code, i)
     }
@@ -436,17 +452,6 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     fun setTheme(v: String) { themePref = v; store.theme = v }
     fun setTimer(v: Int) { timerSeconds = v; store.timerSeconds = v }
     fun setLevel(v: Level) { defaultLevel = v; store.defaultLevel = v.id }
-    fun setReminderOn(on: Boolean) {
-        reminder = on
-        store.reminder = on
-        com.crazycircle.truthordare.notify.Reminder.schedule(ctx)
-    }
-
-    fun changeReminderHour(h: Int) {
-        reminderHour = h
-        store.reminderHour = h
-        com.crazycircle.truthordare.notify.Reminder.schedule(ctx)
-    }
 
     fun confirmAdult() { adultOk = true; store.adultOk = true }
 
@@ -464,8 +469,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
             Achievement.STREAK7 -> R.string.a_streak7; Achievement.STREAK30 -> R.string.a_streak30
             Achievement.TRUTHS -> R.string.a_truths; Achievement.DARES -> R.string.a_dares
             Achievement.FUNNY -> R.string.a_funny; Achievement.MINI -> R.string.a_mini
-            Achievement.WHEEL -> R.string.a_wheel; Achievement.BOTTLE -> R.string.a_bottle
-            Achievement.BOX -> R.string.a_box; Achievement.RAPID -> R.string.a_rapid
+            Achievement.BOTTLE -> R.string.a_bottle
             Achievement.CREATOR -> R.string.a_creator; Achievement.DAILY7 -> R.string.a_daily7
         }
 
@@ -476,8 +480,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
             Achievement.STREAK7 -> R.string.a_streak7_d; Achievement.STREAK30 -> R.string.a_streak30_d
             Achievement.TRUTHS -> R.string.a_truths_d; Achievement.DARES -> R.string.a_dares_d
             Achievement.FUNNY -> R.string.a_funny_d; Achievement.MINI -> R.string.a_mini_d
-            Achievement.WHEEL -> R.string.a_wheel_d; Achievement.BOTTLE -> R.string.a_bottle_d
-            Achievement.BOX -> R.string.a_box_d; Achievement.RAPID -> R.string.a_rapid_d
+            Achievement.BOTTLE -> R.string.a_bottle_d
             Achievement.CREATOR -> R.string.a_creator_d; Achievement.DAILY7 -> R.string.a_daily7_d
         }
 
