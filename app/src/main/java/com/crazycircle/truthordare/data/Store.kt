@@ -162,9 +162,10 @@ class Store(ctx: Context) {
     var adultOk: Boolean
         get() = prefs.getBoolean("adult_ok", false)
         set(v) = prefs.edit().putBoolean("adult_ok", v).apply()
+    /** Turn order for new games. New key in 1.1.0 so everyone starts with the bottle; "random" = TurnOrder.BOTTLE. */
     var order: String
-        get() = prefs.getString("order", "order") ?: "order"
-        set(v) = prefs.edit().putString("order", v).apply()
+        get() = prefs.getString("turn_order", "random") ?: "random"
+        set(v) = prefs.edit().putString("turn_order", v).apply()
     var rounds: Int
         get() = prefs.getInt("rounds", 0)
         set(v) = prefs.edit().putInt("rounds", v).apply()
@@ -227,7 +228,7 @@ class Store(ctx: Context) {
 
     fun resetProgress() {
         val keep = listOf("theme", "lang", "sound", "vibration", "reminder", "reminder_hour", "timer", "level",
-            "adult_ok", "players", "customs", "order", "rounds", "sessions", "current_session")
+            "adult_ok", "players", "customs", "turn_order", "sessions", "current_session")
         val e = prefs.edit()
         prefs.all.keys.filter { it !in keep }.forEach { e.remove(it) }
         e.apply()

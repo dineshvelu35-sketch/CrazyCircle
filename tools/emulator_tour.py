@@ -149,7 +149,7 @@ def spin(name=None):
 
 def started_activity(since_marker):
     log = adb("logcat", "-d", "-s", "ActivityTaskManager:I")
-    tail = log.split(since_marker)[-1] if since_marker in log else log
+    tail = log.split(since_marker)[-1] if since_marker and since_marker in log else log
     return [l for l in tail.splitlines() if "START u0" in l]
 
 
