@@ -458,13 +458,15 @@ DANGER = re.compile(r"\b(hold your breath|spin (around|yourself|in circles)|dizz
 CONTACT = re.compile(r"\b(kiss(es)?|hug|back hug|hold(ing)? (hands|{name}'s hand|your partner's hand|your partner close)|"
                      r"lap|shoulder rub|rub {name}'s shoulders|shoulder massage|massage|tickl\w*|cheek to cheek|"
                      r"slow-dance|back to back|hands on shoulders|feed your partner|into {name}'s ear|into their ear|"
-                     r"fingers through|palm|noses almost touching|piggyback)\b", re.I)
+                     r"fingers through|palm|noses almost touching|piggyback|ear|jawline|knees touching|on your hand or arm|head on|"
+                     r"partner's shoulder|spa treatment|feed you|on your face|(style|brush|braid)\w* (your|{name}'s|your partner's) hair)\b",
+                     re.I)
 
 
 def is_contact(it):
     if it.type != "dare":
         return False
-    en = it.text[0].replace("flying kiss", "")
+    en = it.text[0].replace("flying kiss", "").replace("blow a kiss", "")
     return bool(CONTACT.search(en))
 
 
