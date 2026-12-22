@@ -67,8 +67,9 @@ def swipe_up():
 
 
 def swipe_down():
-    adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.30)), str(W // 2), str(int(H * 0.75)), "350")
-    time.sleep(0.8)
+    # starts low on the screen so it never lands on the bottle or the wheel (a drag there spins them)
+    adb("shell", "input", "swipe", str(W // 2), str(int(H * 0.70)), str(W // 2), str(int(H * 0.92)), "300")
+    time.sleep(0.7)
 
 
 def tap(label, scroll=5, exact=False, wait=1.4):
@@ -84,7 +85,7 @@ def tap(label, scroll=5, exact=False, wait=1.4):
 
 
 def top():
-    for _ in range(4):
+    for _ in range(7):
         swipe_down()
 
 
