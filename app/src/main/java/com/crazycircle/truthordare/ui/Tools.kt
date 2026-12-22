@@ -211,3 +211,130 @@ fun BottleSpinner(state: AppState, players: List<String>, onStart: () -> Unit = 
 }
 
 // ---------------- mystery box ----------------
+
+// ---------------- player wheel ----------------
+/** Which segment sits under the pointer at the top when the wheel is turned by [rotation] degrees. */
+fun wheelPlayer(rotation: Float, n: Int): Int {
+    if (n <= 0) return 0
+    val a = (((-rotation) % 360f) + 360f) % 360f
+    return ((a / (360f / n)).roundToInt()) % n
+}
+
+/**
+ * A prize wheel with every player's name on a slice. Flick it or press Spin. Like the bottle, it always stops
+ * on the fair player for this turn (one turn each per round, never twice in a row).
+ */
+@Composable
+fun WheelSpinner(state: AppState, players: List<String>, onLanded: (Int) -> Unit) {
+    val p = pal()
+    val n = players.size.coerceAtLeast(1)
+    val rot = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var spinning by remember { mutableStateOf(false) }
+    var picked by remember { mutableIntStateOf(-1) }
+    val tracker = remember { VelocityTracker() }
+    val measurer = rememberTextMeasurer()
+    val colours = p.tiles
+
+    LaunchedEffect(n) {
+        snapshotFlow { wheelPlayer(rot.value, n) }.collect { if (spinning) state.fx.tick() }
+    }
+
+    fun spin(speed: Float) {
+        if (spinning) return
+        spinning = true
+        picked = -1
+        state.fx.play(Sfx.WHOOSH)
+        val fair = state.fairBottleIndex()
+        val target = if (fair in 0 until n) fair else (0 until n).random()
+        scope.launch {
+            val seg = 360f / n
+            val want = target * seg + (kotlin.random.Random.nextFloat() - 0.5f) * 0.6f * seg
+            // final rotation r must satisfy (-r mod 360) == want
+            val now = ((rot.value % 360f) + 360f) % 360f
+            val goal = ((360f - want) % 360f + 360f) % 360f
+            val spins = (3 + (speed / 1500f).toInt().coerceIn(0, 4)) * 360f
+            val dest = rot.value + spins + ((goal - now + 720f) % 360f)
+            rot.animateTo(dest, tween((2600 + speed * 0.3f).toInt().coerceAtMost(4800), easing = SpinEase))
+            spinning = false
+            picked = wheelPlayer(rot.value, n)
+            state.fx.play(Sfx.DING)
+            state.fx.buzz(40)
+            delay(900)
+            onLanded(picked)
+        }
+    }
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(320.dp)) {
+            Canvas(
+                Modifier.fillMaxSize()
+                    .semantics { contentDescription = "wheel" }
+                    .pointerInput(n) {
+                        detectDragGestures(
+                            onDragStart = { tracker.resetTracking() },
+                            onDragEnd = {
+                                val v = tracker.calculateVelocity()
+                                spin(sqrt(v.x * v.x + v.y * v.y))
+                            },
+                        ) { change, _ ->
+                            change.consume()
+                            tracker.addPosition(change.uptimeMillis, change.position)
+                        }
+                    }
+            ) {
+                val c = center
+                val rad = size.minDimension / 2f * 0.92f
+                val seg = 360f / n
+                rotate(rot.value, c) {
+                    for (i in 0 until n) {
+                        val col = colours[i % colours.size]
+                        drawArc(
+                            if (i == picked && !spinning) p.coral else col,
+                            startAngle = -90f + i * seg - seg / 2f, sweepAngle = seg, useCenter = true,
+                            topLeft = Offset(c.x - rad, c.y - rad), size = Size(rad * 2, rad * 2),
+                        )
+                        drawArc(
+                            p.bg, startAngle = -90f + i * seg - seg / 2f, sweepAngle = seg, useCenter = true,
+                            topLeft = Offset(c.x - rad, c.y - rad), size = Size(rad * 2, rad * 2), style = Stroke(2.dp.toPx()),
+                        )
+                        // name along the slice, reading outwards from the hub
+                        val label = if (n > 12) players[i].take(2) else players[i].take(12)
+                        val layout = measurer.measure(
+                            label,
+                            TextStyle(
+                                color = if (i == picked && !spinning) Color.White else p.onTile,
+                                fontSize = if (n > 12) 11.sp else if (n > 8) 12.sp else 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                        )
+                        rotate(i * seg, c) {
+                            rotate(-90f, Offset(c.x, c.y - rad * 0.58f)) {
+                                drawText(
+                                    layout,
+                                    topLeft = Offset(c.x - layout.size.width / 2f, c.y - rad * 0.58f - layout.size.height / 2f),
+                                )
+                            }
+                        }
+                    }
+                }
+                drawCircle(p.surface, radius = rad * 0.16f, center = c)
+                drawCircle(p.outline, radius = rad * 0.16f, center = c, style = Stroke(2.dp.toPx()))
+                // the pointer at the top
+                val tip = Path().apply {
+                    moveTo(c.x - 14.dp.toPx(), c.y - rad - 6.dp.toPx())
+                    lineTo(c.x + 14.dp.toPx(), c.y - rad - 6.dp.toPx())
+                    lineTo(c.x, c.y - rad + 16.dp.toPx())
+                    close()
+                }
+                drawPath(tip, p.text)
+            }
+        }
+        if (picked in players.indices && !spinning) {
+            Spacer(Modifier.height(6.dp))
+            Text(players[picked], color = p.text, style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(10.dp))
+        PrimaryButton(stringResource(R.string.spin), Modifier.fillMaxWidth(), Ic.wheel) { spin((800..3000).random().toFloat()) }
+    }
+}

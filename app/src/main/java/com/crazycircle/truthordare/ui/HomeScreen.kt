@@ -74,8 +74,6 @@ fun HomeScreen(state: AppState, dark: Boolean, askAge: () -> Unit) {
             ) {
                 Column(Modifier.fillMaxWidth(0.68f)) {
                     Text(stringResource(R.string.hero_title), style = MaterialTheme.typography.displaySmall, color = p.onHero)
-                    Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.hero_sub), style = MaterialTheme.typography.bodyMedium, color = p.onHero.copy(alpha = 0.75f))
                     Spacer(Modifier.height(16.dp))
                     HeroButton(stringResource(R.string.quick_play)) { state.quickPlay() }
                 }
@@ -114,28 +112,6 @@ fun HomeScreen(state: AppState, dark: Boolean, askAge: () -> Unit) {
                         Tile(stringResource(AppState.modeName(m)), modeIcon(m), modeColor(m, p), Modifier.weight(1f)) {
                             openMode(state, m, askAge)
                         }
-                    }
-                }
-            }
-            // daily challenge
-            SectionTitle(stringResource(R.string.daily_title))
-            state.dailyCard()?.let { card ->
-                val done = state.dailyDoneDay == state.today
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(p.surface)
-                        .border(1.dp, p.outline, RoundedCornerShape(22.dp)).padding(18.dp)
-                ) {
-                    Text(state.text(card), style = MaterialTheme.typography.titleMedium, color = p.text)
-                    Spacer(Modifier.height(14.dp))
-                    if (done) {
-                        Text(stringResource(R.string.daily_done_msg), color = p.muted, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!done) {
-                            PrimaryButton(stringResource(R.string.daily_done), Modifier.weight(1f), Ic.check) { state.completeDaily() }
-                        }
-                        ShareMenu(state, stringResource(R.string.daily_title), state.text(card))
                     }
                 }
             }

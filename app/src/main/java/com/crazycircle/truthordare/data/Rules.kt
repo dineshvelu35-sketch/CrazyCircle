@@ -45,11 +45,8 @@ enum class Achievement(val id: String, val stat: String, val target: Int) {
     STREAK30("streak30", Stat.STREAK_BEST, 30),
     TRUTHS("truths", Stat.TRUTHS, 25),
     DARES("dares", Stat.DARES, 25),
-    FUNNY("funny", Stat.FUNNIES, 25),
-    MINI("mini", Stat.MINIS, 25),
     BOTTLE("bottle", Stat.BOTTLE, 10),
-    CREATOR("creator", Stat.CUSTOMS, 5),
-    DAILY7("daily7", Stat.DAILY, 7);
+    CREATOR("creator", Stat.CUSTOMS, 5);
 
     companion object {
         fun newlyUnlocked(stats: Map<String, Int>, unlocked: Set<String>): List<Achievement> =
@@ -59,10 +56,11 @@ enum class Achievement(val id: String, val stat: String, val target: Int) {
 
 /** A card on the table. index >= 0 is a catalog line; otherwise it is a custom challenge or a wild card. */
 data class Card(
-    val kind: String,          // truth, dare, funny, mini, daily, custom, wild
+    val kind: String,          // truth, dare, custom (older saves may also hold funny, mini, daily, wild)
     val index: Int = -1,
     val customId: Long = 0,
     val wild: Int = 0,         // 1..12
+    val other: Int = 0,        // player id that fills {name} in a dare, 0 if none
 ) {
     val key: String
         get() = when {
@@ -84,11 +82,11 @@ data class Player(
 )
 
 /**
- * BOTTLE: the bottle is spun every turn and lands on someone fair. IN_ORDER: around the circle.
- * Ids are kept from v1 ("random" was the old shuffle) so saved games load.
+ * How the next player is chosen in a group game: by spinning a bottle or a wheel of names. Both land on the
+ * fair pick. Ids are kept from older versions so saved games load ("order" was Round the circle).
  */
 enum class TurnOrder(val id: String) {
-    BOTTLE("random"), IN_ORDER("order");
+    BOTTLE("random"), WHEEL("order");
 
     companion object {
         fun of(id: String?): TurnOrder = entries.firstOrNull { it.id == id } ?: BOTTLE
@@ -125,7 +123,7 @@ data class Session(
     val currentIndex: Int get() = players.indexOfFirst { it.id == current }.coerceAtLeast(0)
 
     /** True when the group still has to spin the bottle before this turn's card. */
-    val needsSpin: Boolean get() = order == TurnOrder.BOTTLE && !solo && !spun && card == null
+    val needsSpin: Boolean get() = !solo && !spun && card == null
 
     fun withCard(c: Card, hidden: Boolean): Session {
         val s = if (c.index >= 0) (seen + c.index).takeLast(MAX_SEEN) else seen
@@ -168,11 +166,7 @@ data class Session(
             r += 1
             played = emptyList()
         }
-        val next = when {
-            all.size == 1 -> all[0]
-            order == TurnOrder.IN_ORDER -> all[Math.floorMod(currentIndex + direction, all.size)]
-            else -> pickFair(rnd, played)
-        }
+        val next = if (all.size == 1) all[0] else pickFair(rnd, played)
         return copy(players = counted, current = next, round = r, playedThisRound = played, card = null,
             revealed = true, spun = false)
     }
@@ -215,7 +209,7 @@ data class Session(
         fun start(id: Long, mode: Mode, level: Level, names: List<String>, order: TurnOrder, rnd: Random): Session {
             val players = names.map { it.trim() }.filter { it.isNotEmpty() }.take(MAX_PLAYERS)
                 .mapIndexed { i, n -> Player(i + 1, n.take(MAX_NAME)) }
-            val first = if (order == TurnOrder.BOTTLE && players.size > 1) players[rnd.nextInt(players.size)].id
+            val first = if (players.size > 1) players[rnd.nextInt(players.size)].id
             else players.firstOrNull()?.id ?: 0
             return Session(id = id, mode = mode, level = level, players = players, current = first, order = order)
         }

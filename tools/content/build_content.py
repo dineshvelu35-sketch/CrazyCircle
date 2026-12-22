@@ -5,7 +5,8 @@ Writes app/src/main/assets/content/{meta.tsv,en.txt,ta.txt,te.txt,hi.txt} (one c
 same line number in every file) and docs/CONTENT_REPORT.md. Fails if a count is off, a line repeats
 in any language, a placeholder is left over, or an unsafe word slips in.
 
-meta.tsv columns: type, level (1-3), tag bitmask, flags (f = funny, r = rapid fire, h = hand-written deck card), key
+meta.tsv columns: type (truth or dare), level (1-3), tag bitmask, flags (f = funny, r = rapid fire, h = hand-written
+deck card, n = names another player with {name}), key
 
 Tag letters (bit order KFTCHRLPXOVYZBMQ):
   K kids, F family, T teens, C college, H hostel, R friends, L couples 18+, P party, X crazy, O office,
@@ -19,11 +20,12 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import p_truth as PT, p_dare as PD, p_daily as PY  # noqa: E402
 import h1_classic_kids_family_teens as H1, h2_friends as H2, h3_college_hostel_couples as H3, h4_party_crazy_office_travel as H4, h5_more as H5  # noqa: E402,E501
+import named_dares as ND  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "content")
 LANGS = ("en", "ta", "te", "hi")
-TARGET = {"truth": 5000, "dare": 5000, "funny": 2000, "mini": 2000, "daily": 3650}
+TARGET = {"truth": 6450, "dare": 11200}   # 17,650 in all. Funny acts and group games are dares now.
 
 BITS = {c: 1 << i for i, c in enumerate("KFTCHRLPXOVYZBMQ")}
 GEN = set("KFTCHRPXOVYBQ")
@@ -96,7 +98,7 @@ def te_attach(s):
     def j(m):
         prev = s[m.start() - 1]
         return ("\u200c" if prev == "\u0c4d" else "") + m.group(1)
-    return TE_POST.sub(j, s)
+    return TE_POST.sub(j, s).replace("వాళ్లులాగా", "వాళ్లలాగా").replace("వాళ్లులా", "వాళ్లలా")
 
 
 def fill(tpl, **kw):
@@ -122,28 +124,45 @@ class Item:
 ADULT_Q_SKIP = re.compile(r"cried|nobody was watching|in this group|younger self|as a child|parents")
 
 
-def hand(typ):
-    """The hand-written decks: 20 truths and 20 dares per category (h1-h4), plus more cards per deck (h5).
-    A card belongs to its own deck, and to any extra decks named in an optional last column (+deck,+deck)."""
-    out = []
-    sources = [(m.HAND, 20) for m in (H1, H2, H3, H4)] + [(H5.MORE, None)]
-    for table, want in sources:
+def hand_rows():
+    """Every hand-written line as (deck, type, parts), after the fixes in named_dares.py: dares name another
+    player ({name}), confessions filed as dares become truths, actions filed as truths become dares."""
+    rows = []
+    for table in [m.HAND for m in (H1, H2, H3, H4)] + [H5.MORE]:
         for deck, d in table.items():
-            rows = [l for l in d.get(typ, "").strip().splitlines() if l.strip()]
-            if want and len(rows) != want:
-                raise SystemExit(f"{deck} {typ}: {len(rows)} cards, want {want}")
-            for line in rows:
-                parts = [p.strip() for p in line.split(" | ")]
-                if len(parts) not in (5, 6):
-                    raise SystemExit(f"bad hand line: {line}")
-                decks = [deck] + ([x.strip().lstrip("+") for x in parts[5].split(",")] if len(parts) == 6 else [])
-                tags = {HAND_DECKS[x] for x in decks}
-                if tags & EIGHTEEN and not tags <= EIGHTEEN:
-                    raise SystemExit(f"18+ card shared with a non-18+ deck: {line}")
-                funny = "friends_funny" in decks
-                n = sum(1 for it in out if it.key.startswith(f"h.{deck}.{typ[0]}"))
-                out.append(Item(typ, tuple(parts[:4]), tags, int(parts[4]), "fh" if funny else "h",
-                                f"h.{deck}.{typ[0]}{n}"))
+            for typ in ("truth", "dare"):
+                for line in [l for l in d.get(typ, "").strip().splitlines() if l.strip()]:
+                    parts = [p.strip() for p in line.split(" | ")]
+                    if len(parts) not in (5, 6):
+                        raise SystemExit(f"bad hand line: {line}")
+                    en, t = parts[0], typ
+                    for old, new in list(ND.NAMED.items()) + list(ND.REWORD.items()):
+                        if t == "dare" and en.startswith(old.rstrip(".")[:60]):
+                            parts[:4] = [x.strip().replace("{p}", "{name}") for x in new.split(" | ")]
+                            break
+                    if t == "dare" and any(en.startswith(x.rstrip(".")) for x in ND.TO_TRUTH):
+                        t = "truth"
+                    if t == "truth" and en in ND.TO_DARE:
+                        parts[:4] = [x.strip() for x in ND.TO_DARE[en].split(" | ")]
+                        t = "dare"
+                    rows.append((deck, t, parts))
+    return rows
+
+
+def hand(typ):
+    """Hand-written cards of one type. A card belongs to its own deck, and to any extra decks named in an
+    optional last column (+deck,+deck)."""
+    out = []
+    for deck, t, parts in hand_rows():
+        if t != typ:
+            continue
+        decks = [deck] + ([x.strip().lstrip("+") for x in parts[5].split(",")] if len(parts) == 6 else [])
+        tags = {HAND_DECKS[x] for x in decks}
+        if tags & EIGHTEEN and not tags <= EIGHTEEN:
+            raise SystemExit(f"18+ card shared with a non-18+ deck: {parts[0]}")
+        funny = "friends_funny" in decks
+        n = sum(1 for it in out if it.key.startswith(f"h.{deck}.{typ[0]}"))
+        out.append(Item(typ, tuple(parts[:4]), tags, int(parts[4]), "fh" if funny else "h", f"h.{deck}.{typ[0]}{n}"))
     return out
 
 
@@ -342,6 +361,9 @@ UNSAFE = re.compile(r"\b(alcohol|beer|wine|drunk|vodka|cigarette|smoke weed|lick
                     r"blade|fire|lighter|slap|punch|hit someone|choke|stranger|prank call|(?<!WiFi )password|address|"
                     r"bully|fat|ugly|stupid|idiot|religion|caste|bed(room)?|undress|body shots?)\b", re.I)
 KISS = re.compile(r"\bkiss", re.I)
+# a dare must name the other player ({name}) instead of "someone", "the person on your left" and so on
+SOMEONE = re.compile(r"(?<!like )\b(someone|somebody|the person (on|to) your (left|right)|the person opposite|"
+                     r"the person next to you|a volunteer|whoever|someone here)\b", re.I)
 
 
 def pick(groups, fixed, filler, target, seed):
@@ -367,24 +389,22 @@ def pick(groups, fixed, filler, target, seed):
 
 def main():
     all_items, report = [], []
-    for typ, fn, seed in (("truth", truths, 11), ("dare", dares, 12), ("funny", funnies, 13),
-                          ("mini", minis, 14), ("daily", dailies, 15)):
-        groups, fixed, filler = fn()
+    for typ, seed in (("truth", 11), ("dare", 12)):
+        if typ == "truth":
+            groups, fixed, filler = truths()
+        else:
+            groups, fixed, _ = dares()
+            fg, ffixed, _ = funnies()
+            mg, mfixed, mfill = minis()
+            groups.update(fg)
+            groups.update(mg)
+            fixed = fixed + ffixed + mfixed + [mfill]
+            groups["fill"] = groups.pop("like") + groups.pop("sell")
+            filler = "fill"
+            for its in groups.values():
+                for it in its:
+                    it.type = "dare"
         items = pick(groups, fixed, filler, TARGET[typ], seed)
-        if typ == "daily":
-            # Same order for everyone: day N of the cycle is line N. Interleave the kinds so days vary.
-            rng = random.Random(99)
-            buckets = defaultdict(list)
-            for it in items:
-                buckets[it.key.split(".")[0]].append(it)
-            for b in buckets.values():
-                rng.shuffle(b)
-            order, names = [], sorted(buckets)
-            while any(buckets.values()):
-                for n in names:
-                    if buckets[n]:
-                        order.append(buckets[n].pop())
-            items = order
         avail = {k: len(v) for k, v in groups.items()}
         used = Counter(it.grp for it in items)
         report.append((typ, len(items), avail, used))
@@ -401,7 +421,7 @@ def main():
             if s in seen:
                 errors.append(f"duplicate {lang}: {s}")
             seen[s] = 1
-            if "{" in s or "}" in s:
+            if "{" in s.replace("{name}", "") or "}" in s.replace("{name}", ""):
                 errors.append(f"placeholder left {lang}: {s}")
             if "\u2014" in s:
                 errors.append(f"em dash {lang}: {s}")
@@ -419,8 +439,10 @@ def main():
             errors.append(f"kiss outside 18+: {it.text[0]}")
         if it.tags & EIGHTEEN and not it.tags <= EIGHTEEN:
             errors.append(f"18+ card leaks into other decks {sorted(it.tags)}: {it.text[0]}")
-        if it.type in ("funny", "mini", "daily") and it.tags & EIGHTEEN:
-            errors.append(f"18+ in {it.type}: {it.text[0]}")
+        if it.type == "dare" and SOMEONE.search(it.text[0]):
+            errors.append(f"dare names nobody in particular: {it.text[0]}")
+        if "{name}" in it.text[0] and not all("{name}" in x for x in it.text):
+            errors.append(f"{{name}} missing in a translation: {it.text[0]}")
     for typ, n, *_ in report:
         if n != TARGET[typ]:
             errors.append(f"{typ}: {n} != {TARGET[typ]}")
@@ -431,7 +453,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     with open(os.path.join(OUT, "meta.tsv"), "w", encoding="utf-8") as f:
         for it in all_items:
-            f.write(f"{it.type}\t{it.lvl}\t{mask(it.tags)}\t{it.flags or '-'}\t{it.key}\n")
+            flags = it.flags + ("n" if "{name}" in it.text[0] else "")   # n = names another player
+            f.write(f"{it.type}\t{it.lvl}\t{mask(it.tags)}\t{flags or '-'}\t{it.key}\n")
     for li, lang in enumerate(LANGS):
         with open(os.path.join(OUT, f"{lang}.txt"), "w", encoding="utf-8") as f:
             for it in all_items:
@@ -453,13 +476,13 @@ def main():
              ("Friends Funny", "Y"), ("Friends 18+", "ZR"), ("Best Friends", "B"), ("College", "C"),
              ("Hostel", "H"), ("Couples Romantic", "M"), ("Couples 18+", "LM"), ("Party", "P"), ("Crazy", "X"),
              ("Office", "O"), ("Travel", "V")]
-    lines[-2:] = ["| Deck | Hand-written truths | Hand-written dares | Truths | Dares | Funny | Mini-games |",
-                  "|---|---|---|---|---|---|---|"]
+    lines[-2:] = ["| Deck | Hand-written truths | Hand-written dares | Truths E/M/C | Dares E/M/C |", "|---|---|---|---|---|"]
     for name, cs in decks:
         own = cs[0]
         hw = [sum(1 for i in all_items if i.type == t and i.grp == "hand" and own in i.tags) for t in ("truth", "dare")]
-        row = [sum(1 for i in all_items if i.type == t and set(cs) & i.tags) for t in ("truth", "dare", "funny", "mini")]
-        lines.append(f"| {name} | {hw[0]} | {hw[1]} | " + " | ".join(map(str, row)) + " |")
+        row = ["/".join(str(sum(1 for i in all_items if i.type == t and set(cs) & i.tags and i.lvl == lv)) for lv in (1, 2, 3))
+               for t in ("truth", "dare")]
+        lines.append(f"| {name} | {hw[0]} | {hw[1]} | " + " | ".join(row) + " |")
     lines += ["", "## How each type is built", ""]
     for typ, n, avail, used in report:
         lines.append(f"- **{typ}**: " + ", ".join(f"{k} {used.get(k, 0)} of {avail[k]}" for k in sorted(avail)))

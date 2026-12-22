@@ -15,7 +15,7 @@ import org.junit.Test
 import kotlin.random.Random
 
 class MultiplayerTest {
-    private fun game(n: Int, order: TurnOrder = TurnOrder.IN_ORDER, seed: Int = 1) =
+    private fun game(n: Int, order: TurnOrder = TurnOrder.BOTTLE, seed: Int = 1) =
         Session.start(1L, Mode.PARTY, Level.MEDIUM, (1..n).map { "P$it" }, order, Random(seed))
 
     /** Plays [turns] turns and returns who played each one, with the round it belonged to. */
@@ -49,15 +49,19 @@ class MultiplayerTest {
         assertTrue("random order should not repeat every round", rounds.size > 3)
     }
 
-    @Test fun inOrderGoesRoundTheCircleAndReverses() {
-        var s = game(3)
-        val rnd = Random(1)
+    @Test fun theWheelSpinsEveryTurnAndStaysFair() {
+        var s = game(4, TurnOrder.WHEEL, seed = 9)
+        val rnd = Random(9)
         val who = ArrayList<Int>()
-        repeat(6) { who.add(s.current); s = s.advance(rnd) }
-        assertEquals(listOf(1, 2, 3, 1, 2, 3), who)
-        assertEquals(3, s.round)
-        s = s.copy(direction = -1).advance(rnd)
-        assertEquals(3, s.current)
+        repeat(12) {
+            assertTrue("every wheel turn starts with a spin", s.needsSpin)
+            s = s.afterSpin()
+            who.add(s.current)
+            s = s.withCard(Card("truth", it), hidden = false).advance(rnd)
+        }
+        for (r in 0 until 3) assertEquals(setOf(1, 2, 3, 4), who.subList(r * 4, r * 4 + 4).toSet())
+        assertTrue(who.zipWithNext().none { (a, b) -> a == b })
+        assertEquals(TurnOrder.WHEEL, TurnOrder.of("order"))   // old "Round the circle" games load as the wheel
     }
 
     @Test fun soloKeepsTheSamePlayerAndNeverSpins() {
@@ -77,12 +81,12 @@ class MultiplayerTest {
         assertNull(s.card)
         repeat(200) { s = s.afterSpin().advance(Random(it)) }   // no round limit, no finish, no winner
         assertTrue(s.round > 40)
-        var o = game(3, TurnOrder.IN_ORDER)
-        assertFalse("round the circle needs no bottle", o.needsSpin)
+        val o = game(3, TurnOrder.WHEEL)
+        assertTrue("the wheel spins too", o.needsSpin)
     }
 
     @Test fun twoOfTheSameInARowForcesTheOther() {
-        var s = game(2, TurnOrder.IN_ORDER)
+        var s = game(2, TurnOrder.WHEEL)
         val p1 = s.current
         assertNull(s.forcedPick())
         s = s.chose("dare").advance(Random(1))          // P1 dare
@@ -97,7 +101,7 @@ class MultiplayerTest {
         val other = s.players.first { it.id != p1 }.id
         assertNull(s.forcedPick(other))
         // survives save and load
-        var t = game(3, TurnOrder.IN_ORDER).chose("truth").chose("truth")
+        var t = game(3, TurnOrder.WHEEL).chose("truth").chose("truth")
         t = Codec.session(Codec.session(t))!!
         assertEquals("dare", t.forcedPick())
     }
@@ -108,7 +112,7 @@ class MultiplayerTest {
     }
 
     @Test fun addRenameAndRemovePlayers() {
-        var s = game(2)
+        var s = game(2).setCurrent(1)
         s = s.addPlayer("Amma").renamePlayer(1, "Kavin")
         assertEquals(listOf("Kavin", "P2", "Amma"), s.players.map { it.name })
         s = s.removePlayer(1)                         // current player leaves: next in line takes the turn

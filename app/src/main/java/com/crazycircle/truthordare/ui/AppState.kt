@@ -80,11 +80,17 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     val today: Long get() = ContentRepo.today()
 
     // ---------- text ----------
-    fun text(card: Card): String = when {
-        card.index >= 0 -> repo.text(card.index)
-        card.kind == "custom" -> customs.firstOrNull { it.id == card.customId }?.text ?: ""
-        card.kind == "wild" -> ctx.getString(wildRes(card.wild))
-        else -> ""
+    fun text(card: Card): String {
+        val t = when {
+            card.index >= 0 -> repo.text(card.index)
+            card.kind == "custom" -> customs.firstOrNull { it.id == card.customId }?.text ?: ""
+            card.kind == "wild" -> ctx.getString(wildRes(card.wild))
+            else -> ""
+        }
+        if (!t.contains("{name}")) return t
+        // Dares name the other player picked for this card; outside a game (history, favourites) say "your friend"
+        val name = session?.player(card.other)?.name ?: ctx.getString(R.string.name_fallback)
+        return t.replace("{name}", name)
     }
 
     fun textForKey(key: String): String = cardForKey(key)?.let { text(it) } ?: ""
@@ -129,6 +135,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         val names = players.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { defaultNames() }
         if (names.size > 1) store.players = names
         store.order = order.id
+        setLevel(level)   // remembered for Quick play; the setup screen is the only place to pick a level
         val s = Session.start(System.currentTimeMillis(), mode, level, names, order, rnd)
         saveSession(s)
         showSetup = false
@@ -225,7 +232,11 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
             return null
         }
         val group = s != null && !s.solo
-        val card = makeCard(kind, mode, level, s?.seen?.toHashSet() ?: emptySet(), group = group) ?: return null
+        var card = makeCard(kind, mode, level, s?.seen?.toHashSet() ?: emptySet(), group = group) ?: return null
+        if (s != null && group && card.index >= 0 && catalog?.needsName(card.index) == true) {
+            val others = s.players.filter { it.id != s.current }
+            if (others.isNotEmpty()) card = card.copy(other = others[rnd.nextInt(others.size)].id)
+        }
         if (s != null) saveSession(s.chose(kind).withCard(card, hidden)) else looseCard = card
         fx.play(Sfx.POP)
         fx.buzz(12)
@@ -243,25 +254,13 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         }
         if (kind == "wild") return Card("wild", wild = rnd.nextInt(1, 13))
         val c = catalog ?: return null
-        val roll = rnd.nextInt(100)
-        val type = when (kind) {
-            "truth" -> CType.TRUTH
-            // The Dare button also deals funny acts and, in group games, group mini-games (18+ decks keep to dares)
-            "dare" -> when {
-                mode == Mode.FRIENDS_FUNNY && roll < 60 -> CType.FUNNY
-                mode.adult -> CType.DARE
-                roll < 10 -> CType.FUNNY
-                group && roll < 22 -> CType.MINI
-                else -> CType.DARE
-            }
-            "funny" -> CType.FUNNY
-            "mini" -> CType.MINI
-            else -> listOf(CType.TRUTH, CType.DARE, CType.FUNNY, CType.MINI)[rnd.nextInt(4)]
+        // Truth deals truths, Dare deals dares. Nothing else.
+        val type = if (kind == "truth") CType.TRUTH else CType.DARE
+        val i = c.pick(type, mode, level, seen, rnd, rapid, group = group)
+        if (i < 0) {
+            toast = ctx.getString(R.string.no_cards_level)
+            return null
         }
-        val extra = type == CType.FUNNY || type == CType.MINI
-        var i = c.pick(type, mode, level, seen, rnd, rapid, strictLevel = extra && kind == "dare")
-        if (i < 0 && type != CType.TRUTH && type != CType.DARE) i = c.pick(CType.DARE, mode, level, seen, rnd, rapid)
-        if (i < 0) return null
         return Card(c.typeOf(i).code, i)
     }
 
@@ -468,20 +467,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
             Achievement.LEGEND -> R.string.a_legend; Achievement.STREAK3 -> R.string.a_streak3
             Achievement.STREAK7 -> R.string.a_streak7; Achievement.STREAK30 -> R.string.a_streak30
             Achievement.TRUTHS -> R.string.a_truths; Achievement.DARES -> R.string.a_dares
-            Achievement.FUNNY -> R.string.a_funny; Achievement.MINI -> R.string.a_mini
-            Achievement.BOTTLE -> R.string.a_bottle
-            Achievement.CREATOR -> R.string.a_creator; Achievement.DAILY7 -> R.string.a_daily7
-        }
-
-        fun achievementDesc(a: Achievement): Int = when (a) {
-            Achievement.FIRST -> R.string.a_first_d; Achievement.TEN -> R.string.a_ten_d
-            Achievement.FIFTY -> R.string.a_fifty_d; Achievement.HUNDRED -> R.string.a_hundred_d
-            Achievement.LEGEND -> R.string.a_legend_d; Achievement.STREAK3 -> R.string.a_streak3_d
-            Achievement.STREAK7 -> R.string.a_streak7_d; Achievement.STREAK30 -> R.string.a_streak30_d
-            Achievement.TRUTHS -> R.string.a_truths_d; Achievement.DARES -> R.string.a_dares_d
-            Achievement.FUNNY -> R.string.a_funny_d; Achievement.MINI -> R.string.a_mini_d
-            Achievement.BOTTLE -> R.string.a_bottle_d
-            Achievement.CREATOR -> R.string.a_creator_d; Achievement.DAILY7 -> R.string.a_daily7_d
+            Achievement.BOTTLE -> R.string.a_bottle; Achievement.CREATOR -> R.string.a_creator
         }
 
         fun modeName(m: Mode): Int = when (m) {
@@ -494,18 +480,6 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
             Mode.PARTY -> R.string.mode_party; Mode.CRAZY -> R.string.mode_crazy
             Mode.OFFICE -> R.string.mode_office; Mode.TRAVEL -> R.string.mode_travel
             Mode.CUSTOM -> R.string.mode_custom
-        }
-
-        fun modeDesc(m: Mode): Int = when (m) {
-            Mode.CLASSIC -> R.string.desc_classic; Mode.KIDS -> R.string.desc_kids
-            Mode.FAMILY -> R.string.desc_family; Mode.TEENS -> R.string.desc_teen
-            Mode.FRIENDS -> R.string.desc_friends; Mode.FRIENDS_FUNNY -> R.string.desc_funny
-            Mode.FRIENDS_18 -> R.string.desc_friends18; Mode.BEST_FRIENDS -> R.string.desc_bestfriends
-            Mode.COLLEGE -> R.string.desc_college; Mode.HOSTEL -> R.string.desc_hostel
-            Mode.COUPLES_ROMANTIC -> R.string.desc_couples; Mode.COUPLES_18 -> R.string.desc_couples18
-            Mode.PARTY -> R.string.desc_party; Mode.CRAZY -> R.string.desc_crazy
-            Mode.OFFICE -> R.string.desc_office; Mode.TRAVEL -> R.string.desc_travel
-            Mode.CUSTOM -> R.string.desc_custom
         }
 
         fun levelName(l: Level): Int = when (l) {

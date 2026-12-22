@@ -82,8 +82,6 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
                 Divider()
                 Row1(Ic.palette, stringResource(R.string.theme), themeLabel) { pick = Pick.THEME }
                 Divider()
-                Row1(Ic.levelUp, stringResource(R.string.default_level), stringResource(AppState.levelName(state.defaultLevel))) { pick = Pick.LEVEL }
-                Divider()
                 Row1(Ic.timer, stringResource(R.string.timer_length), stringResource(R.string.seconds, state.timerSeconds)) { pick = Pick.TIMER }
             }
             Spacer(Modifier.height(14.dp))
@@ -94,12 +92,12 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Group {
-                Row1(Ic.pencil, stringResource(R.string.my_challenges), stringResource(R.string.my_challenges_sub, state.customs.size)) { customs = true }
+                Row1(Ic.pencil, stringResource(R.string.my_challenges), null) { customs = true }
             }
             Spacer(Modifier.height(14.dp))
             val referText = stringResource(R.string.refer_message, Links.REFER_URL)
             Group {
-                Row1(Ic.userPlus, stringResource(R.string.refer), stringResource(R.string.refer_sub)) {
+                Row1(Ic.userPlus, stringResource(R.string.refer), null) {
                     act?.let { Share.text(it, referText, whatsapp = true) }
                 }
                 Divider()
@@ -107,7 +105,7 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
                     act?.let { Share.text(it, referText, whatsapp = false) }
                 }
                 Divider()
-                Row1(Ic.grid, stringResource(R.string.explore), stringResource(R.string.explore_sub)) {
+                Row1(Ic.grid, stringResource(R.string.explore), null) {
                     act?.let {
                         Share.openStore(
                             it,
@@ -121,10 +119,8 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
             Group {
                 Row1(Ic.trash, stringResource(R.string.reset_progress), null) { pick = Pick.RESET }
                 Divider()
-                Row1(Ic.info, stringResource(R.string.about), stringResource(R.string.about_text, BuildConfig.VERSION_NAME), chevron = false) {}
+                Row1(Ic.info, stringResource(R.string.about), BuildConfig.VERSION_NAME, chevron = false) {}
             }
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.safety_note), color = p.muted, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(28.dp))
         }
     }

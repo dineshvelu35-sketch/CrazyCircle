@@ -120,15 +120,12 @@ fun ModePicker(state: AppState, askAge: () -> Unit) {
                     row.forEach { m ->
                         Tile(
                             stringResource(AppState.modeName(m)), modeIcon(m), modeColor(m, p), Modifier.weight(1f),
-                            subtitle = stringResource(AppState.modeDesc(m)),
                             badge = if (m.adult) "18+" else null,
                         ) { openMode(state, m, askAge) }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.safety_note), color = p.muted, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -176,7 +173,7 @@ fun SetupScreen(state: AppState, mode: Mode) {
     val you = stringResource(R.string.you)
     val fallback = (1..names.size.coerceAtLeast(2)).map { stringResource(R.string.player_default, it) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TopBar(stringResource(AppState.modeName(mode)), stringResource(AppState.modeDesc(mode)), onBack = { state.showSetup = false })
+        TopBar(stringResource(AppState.modeName(mode)), onBack = { state.showSetup = false })
         Column(Modifier.padding(horizontal = 20.dp)) {
             SectionTitle(stringResource(R.string.who_playing), Modifier.padding(top = 0.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -191,8 +188,6 @@ fun SetupScreen(state: AppState, mode: Mode) {
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     colors = fieldColors(), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.solo_hint), color = p.muted, style = MaterialTheme.typography.bodyMedium)
             } else {
                 names.forEachIndexed { i, name ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -219,12 +214,6 @@ fun SetupScreen(state: AppState, mode: Mode) {
                 }
                 SectionTitle(stringResource(R.string.turn_order))
                 OrderChips(order) { order = it; state.fx.play(Sfx.TICK) }
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.order_hint), color = p.muted, style = MaterialTheme.typography.bodyMedium)
-            }
-            if (mode.adult) {
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.consent_note), color = p.muted, style = MaterialTheme.typography.bodyMedium)
             }
             SectionTitle(stringResource(R.string.level_title))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -247,7 +236,7 @@ fun SetupScreen(state: AppState, mode: Mode) {
 fun OrderChips(order: TurnOrder, onPick: (TurnOrder) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip(stringResource(R.string.order_bottle), order == TurnOrder.BOTTLE, Modifier.weight(1f)) { onPick(TurnOrder.BOTTLE) }
-        Chip(stringResource(R.string.order_in), order == TurnOrder.IN_ORDER, Modifier.weight(1f)) { onPick(TurnOrder.IN_ORDER) }
+        Chip(stringResource(R.string.order_wheel), order == TurnOrder.WHEEL, Modifier.weight(1f)) { onPick(TurnOrder.WHEEL) }
     }
 }
 
@@ -301,12 +290,13 @@ fun GameScreen(state: AppState, s: Session) {
         )
         Column(Modifier.padding(horizontal = 20.dp)) {
             if (s.needsSpin) {
-                // Every group turn starts with the bottle. It lands on the player picked fairly for this turn.
-                Text(stringResource(R.string.spin_to_pick), color = p.text, style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(4.dp))
-                Text(stringResource(R.string.spin_to_pick_hint), color = p.muted, style = MaterialTheme.typography.bodyMedium)
+                // Every group turn starts with a spin (bottle or wheel). It lands on the fair pick for this turn.
+                val wheel = s.order == TurnOrder.WHEEL
+                Text(stringResource(if (wheel) R.string.spin_to_pick_wheel else R.string.spin_to_pick),
+                    color = p.text, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
-                BottleSpinner(state, s.players.map { it.name }) { state.spinDone() }
+                if (wheel) WheelSpinner(state, s.players.map { it.name }) { state.spinDone() }
+                else BottleSpinner(state, s.players.map { it.name }) { state.spinDone() }
                 Spacer(Modifier.height(10.dp))
                 PlayerStrip(state, s)
                 Spacer(Modifier.height(24.dp))
@@ -379,7 +369,6 @@ private fun TurnBanner(s: Session) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.your_turn, me.name), color = p.onHero, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.turn_pick_hint), color = p.onHero.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -448,10 +437,6 @@ fun PlayersScreen(state: AppState, s: Session) {
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(pl.name, color = p.text, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(
-                                stringResource(if (pl.id in s.playedThisRound) R.string.played_this_round else R.string.waiting_turn),
-                                color = p.muted, style = MaterialTheme.typography.labelMedium,
-                            )
                         }
                         RoundIconButton(Ic.pencil, stringResource(R.string.edit_name) + " " + pl.name, { renaming = pl; newName = pl.name })
                         if (s.players.size > 1) {

@@ -87,10 +87,10 @@ object Codec {
         (listOf(s) + list.filter { it.id != s.id }).take(max)
 
     fun card(c: Card): JSONObject = JSONObject().apply {
-        put("k", c.kind); put("i", c.index); put("c", c.customId); put("w", c.wild)
+        put("k", c.kind); put("i", c.index); put("c", c.customId); put("w", c.wild); put("o", c.other)
     }
 
-    fun card(o: JSONObject): Card = Card(o.getString("k"), o.optInt("i", -1), o.optLong("c"), o.optInt("w"))
+    fun card(o: JSONObject): Card = Card(o.getString("k"), o.optInt("i", -1), o.optLong("c"), o.optInt("w"), o.optInt("o"))
 
     fun history(list: List<HistoryEntry>): String = JSONArray().apply {
         list.forEach { put(JSONObject().put("k", it.cardKey).put("t", it.kind).put("d", it.done).put("at", it.time)) }

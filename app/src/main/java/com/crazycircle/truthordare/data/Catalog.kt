@@ -103,6 +103,8 @@ class Catalog(
     fun isFunny(i: Int) = flags[i].toInt() and 1 != 0
     fun isRapid(i: Int) = flags[i].toInt() and 2 != 0
     fun isHand(i: Int) = flags[i].toInt() and 4 != 0
+    /** The dare names another player ({name}), so it only works in a group game. */
+    fun needsName(i: Int) = flags[i].toInt() and 8 != 0
     fun isAdultOnly(i: Int) = masks[i] and Tag.EIGHTEEN != 0
     fun isSpecial(i: Int) = masks[i] != Tag.GEN && masks[i] != Tag.ADULT
 
@@ -117,19 +119,16 @@ class Catalog(
         seen: Set<Int>,
         rnd: Random,
         rapidOnly: Boolean = false,
-        strictLevel: Boolean = false,
+        group: Boolean = true,
     ): Int {
-        val inDeck = ofType(type).filter { fitsMode(it, mode) && (!rapidOnly || isRapid(it)) }
-        if (inDeck.isEmpty()) return -1
-        val effective = level   // every deck, Crazy included, keeps to the level picked
-        // Every card has exactly one level, so Easy, Medium and Challenging never share a card.
-        var base = inDeck.filter { levelMatches(levels[it].toInt(), effective) }
-        if (base.isEmpty()) {
-            if (strictLevel) return -1
-            // Only if a deck has nothing at all at this level: take the closest level, never a random one.
-            base = (1..2).asSequence().flatMap { d -> sequenceOf(effective.id - d, effective.id + d) }
-                .map { l -> inDeck.filter { levels[it].toInt() == l } }.firstOrNull { it.isNotEmpty() } ?: inDeck
+        val effective = level
+        // Strict: every card has exactly one level and a deck only ever deals cards of the level picked.
+        // Dares that name another player are left out when there is nobody else to name.
+        val base = ofType(type).filter {
+            fitsMode(it, mode) && levelMatches(levels[it].toInt(), effective) && (!rapidOnly || isRapid(it)) &&
+                (group || !needsName(it))
         }
+        if (base.isEmpty()) return -1
         // The deck's own hand-written cards come first (about 7 draws in 10) until every one has been seen.
         if (!rapidOnly && mode.own != 0 && rnd.nextInt(100) < (if (mode.adult) 90 else 70)) {
             val own = base.filter { isHand(it) && masks[it] and mode.own != 0 && it !in seen }
@@ -178,6 +177,7 @@ class Catalog(
                 if ('f' in p[3]) f = f or 1
                 if ('r' in p[3]) f = f or 2
                 if ('h' in p[3]) f = f or 4
+                if ('n' in p[3]) f = f or 8
                 flags[i] = f.toByte()
                 keys[i] = p[4]
             }

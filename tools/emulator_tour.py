@@ -138,7 +138,7 @@ def home():
 def spin(name=None):
     """Group turns start with the bottle. Spins it if it is waiting and returns who it landed on."""
     top()
-    if not any("Spin the bottle" in t and "next" in t.lower() for t in texts()):
+    if not any(t.startswith("Who's next?") for t in texts()):
         return None
     tap("Spin", scroll=3, exact=True, wait=6.5)
     top()
@@ -163,12 +163,13 @@ def main():
     # ---- home (light theme by default on the emulator) ----
     expect("home opens", ["CrazyCircle", "Quick play", "Pick a game mode"], "01_home_light")
     step("no points on home", not any("points" in t.lower() for t in texts()))
-    expect("today's challenge on home", ["Today's challenge"], scroll=3)
+    top()
     home_all = set()
     for _ in range(3):
         home_all |= set(texts())
         swipe_up()
-    step("no daily surprise or reminder prompt on home", not any(("urprise" in t) or ("eminder" in t) for t in home_all))
+    step("no today's challenge, daily surprise or reminder on home",
+         not any(("urprise" in t) or ("eminder" in t) or ("Today's challenge" in t) for t in home_all))
     top()
 
     # ---- quick play: the bottle picks first, then truth, favourite, timer, complete ----
@@ -310,13 +311,29 @@ def main():
     tap("Player 3", scroll=2)
     adb("shell", "input", "text", "Amma")
     back()
+    found = tap("Spin the wheel", scroll=4, exact=True)
+    seen = texts()
+    step("turn order offers the bottle and the wheel, not round the circle",
+         found and "Spin the bottle" in seen and not any("ound the circle" in t for t in seen), f"seen={seen[:20]}")
     tap("Start game", scroll=4)
-    expect("group game starts with the bottle", ["Who's next? Spin the bottle", "Amma"], "32_group_game")
+    expect("wheel game starts with the wheel", ["Who's next? Spin the wheel", "Amma"], "32_group_game")
+    seen = texts()
+    step("the wheel is drawn", "wheel" in seen, f"seen={seen[:12]}")
     order = []
+    named_ok = True
     for t in range(9):
         who = spin("32b_spin" if t == 0 else None) or "?"
         order.append(who)
-        tap("Truth" if (t // 3) % 2 == 0 else "Dare", scroll=1, exact=True)   # alternate so nobody gets forced
+        kind = "Truth" if (t // 3) % 2 == 0 else "Dare"   # alternate so nobody gets forced
+        tap(kind, scroll=1, exact=True)
+        card = texts()
+        if any("{name}" in x or "someone" in x.lower() for x in card):
+            named_ok = False
+            step("dare text names a player", False, f"card={card}")
+        if t == 3:
+            shot("33_wheel_dare")
+            label = "DARE" if kind == "Dare" else "TRUTH"
+            expect(f"{kind} button deals a {label} card", [label, "Completed"], scroll=2)
         tap("Completed", scroll=3, exact=True)
     rounds = [order[i:i + 3] for i in range(0, 9, 3)]
     no_repeat = all(a != b for a, b in zip(order, order[1:]))
@@ -397,10 +414,7 @@ def main():
     tap("History", scroll=2, exact=True)
     expect("history listed", ["Done", "Skipped"], "21_history", scroll=2)
 
-    # ---- daily challenge ----
     home()
-    tap("Done", scroll=4, exact=True)
-    expect("daily done", ["Done for today"], "22_daily", scroll=2)
 
     # ---- settings toggles ----
     tap("Settings", scroll=0, exact=True)
@@ -411,7 +425,8 @@ def main():
     for _ in range(4):
         all_settings |= set(texts())
         swipe_up()
-    step("no reminder in settings", not any("eminder" in t for t in all_settings))
+    step("no reminder or starting level in settings",
+         not any(("eminder" in t) or ("level" in t.lower()) for t in all_settings), f"seen={sorted(all_settings)[:30]}")
     top()
 
     # ---- theme: dark, then back to light (pixel check proves no inversion) ----

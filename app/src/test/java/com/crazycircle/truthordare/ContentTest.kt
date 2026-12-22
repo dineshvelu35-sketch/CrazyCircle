@@ -26,12 +26,11 @@ class ContentTest {
     }
 
     @Test fun exactCounts() {
-        assertEquals(5000, cat.ofType(CType.TRUTH).size)
-        assertEquals(5000, cat.ofType(CType.DARE).size)
-        assertEquals(2000, cat.ofType(CType.FUNNY).size)
-        assertEquals(2000, cat.ofType(CType.MINI).size)
-        assertEquals(3650, cat.ofType(CType.DAILY).size)
-        println("COUNTS truth=5000 dare=5000 funny=2000 mini=2000 daily=3650 total=${cat.size}")
+        // Only two kinds of card now: Truth deals truths, Dare deals dares.
+        assertEquals(6450, cat.ofType(CType.TRUTH).size)
+        assertEquals(11200, cat.ofType(CType.DARE).size)
+        assertEquals(17650, cat.size)
+        println("COUNTS truth=6450 dare=11200 total=${cat.size}")
     }
 
     @Test fun everyLanguageHasEveryLineAndNoDuplicates() {
@@ -56,7 +55,7 @@ class ContentTest {
     @Test fun kidsModeOnlyGetsKidSafeItems() {
         val rnd = Random(1)
         repeat(3000) {
-            for (t in listOf(CType.TRUTH, CType.DARE, CType.FUNNY, CType.MINI)) {
+            for (t in listOf(CType.TRUTH, CType.DARE)) {
                 val i = cat.pick(t, Mode.KIDS, Level.HARD, emptySet(), rnd)
                 assertTrue(i >= 0)
                 assertTrue("kids got $i", cat.masks[i] and Tag.K != 0)
@@ -114,7 +113,7 @@ class ContentTest {
 
     @Test fun everyCardHasOneLevelAndDecksStayInIt() {
         val rnd = Random(11)
-        for (m in Mode.decks) for (lvl in Level.entries) for (t in listOf(CType.TRUTH, CType.DARE, CType.FUNNY, CType.MINI)) {
+        for (m in Mode.decks) for (lvl in Level.entries) for (t in listOf(CType.TRUTH, CType.DARE)) {
             val want = lvl.id
             val has = cat.ofType(t).any { cat.fitsMode(it, m) && cat.levels[it].toInt() == want }
             if (!has) continue
@@ -167,7 +166,7 @@ class ContentTest {
             val i = cat.pick(CType.TRUTH, Mode.CLASSIC, Level.EASY, emptySet(), rnd)
             assertEquals(1, cat.levels[i].toInt())
             val j = cat.pick(CType.DARE, Mode.PARTY, Level.HARD, emptySet(), rnd)
-            assertTrue(cat.levels[j] >= 2 || cat.isHand(j))   // a deck's own hand-written cards are always allowed on Hard
+            assertEquals(3, cat.levels[j].toInt())
         }
     }
 
@@ -181,19 +180,25 @@ class ContentTest {
         }
     }
 
-    @Test fun rapidFireUsesShortQuestions() {
-        val rnd = Random(6)
-        repeat(500) {
-            val i = cat.pick(CType.TRUTH, Mode.FAMILY, Level.EASY, emptySet(), rnd, rapidOnly = true)
-            assertTrue(cat.isRapid(i))
+    @Test fun daresNameAnotherPlayerAndSoloNeverGetsThem() {
+        val vague = Regex("(?<!like )\\b(someone|somebody|the person (on|to) your (left|right)|the person opposite|the person next to you|a volunteer|whoever)\\b",
+            RegexOption.IGNORE_CASE)
+        var named = 0
+        for (i in cat.ofType(CType.DARE)) {
+            val en = texts["en"]!![i]
+            assertFalse("dare says someone: $en", vague.containsMatchIn(en))
+            if (en.contains("{name}")) {
+                named++
+                assertTrue(cat.needsName(i))
+                for (lang in listOf("ta", "te", "hi")) assertTrue("$lang lost {name}: $en", texts[lang]!![i].contains("{name}"))
+            }
         }
-    }
-
-    @Test fun dailyIsTheSameForEveryoneAndCovers3650Days() {
-        val days = (20000L until 23650L).map { cat.dailyIndex(it) }
-        assertEquals(3650, days.toSet().size)
-        assertEquals(cat.dailyIndex(20500), cat.dailyIndex(20500 + 3650))
-        assertTrue(days.all { cat.typeOf(it) == CType.DAILY })
+        assertTrue("only $named named dares", named > 300)
+        val rnd = Random(8)
+        for (m in Mode.decks) repeat(200) {
+            val i = cat.pick(CType.DARE, m, Level.entries[it % 3], emptySet(), rnd, group = false)
+            if (i >= 0) assertFalse("$m solo got a named dare", cat.needsName(i))
+        }
     }
 
     @Test fun nothingUnsafeInEnglish() {

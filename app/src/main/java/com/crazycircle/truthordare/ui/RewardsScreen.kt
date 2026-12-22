@@ -110,7 +110,7 @@ private fun Achievements(state: AppState) {
                 val on = a.id in state.unlocked
                 val have = (state.stats[a.stat] ?: 0).coerceAtMost(a.target)
                 Column(
-                    Modifier.weight(1f).heightIn(min = 120.dp).clip(RoundedCornerShape(18.dp))
+                    Modifier.weight(1f).heightIn(min = 92.dp).clip(RoundedCornerShape(18.dp))
                         .background(if (on) p.tiles[a.ordinal % p.tiles.size] else p.surface)
                         .border(1.dp, if (on) p.tiles[a.ordinal % p.tiles.size] else p.outline, RoundedCornerShape(18.dp))
                         .padding(12.dp),
@@ -118,8 +118,6 @@ private fun Achievements(state: AppState) {
                     Icon(if (on) Ic.trophy else Ic.lock, null, tint = if (on) p.onTile else p.muted, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(AppState.achievementTitle(a)), color = if (on) p.onTile else p.text, style = MaterialTheme.typography.labelLarge)
-                    Text(stringResource(AppState.achievementDesc(a)), color = if (on) p.onTile.copy(alpha = 0.75f) else p.muted,
-                        style = MaterialTheme.typography.labelMedium)
                     if (!on) {
                         Spacer(Modifier.height(6.dp))
                         Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(p.surface2)) {
