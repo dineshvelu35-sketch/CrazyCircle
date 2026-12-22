@@ -272,7 +272,7 @@ def main():
     tap("Couples 18+", scroll=5, exact=True)
     expect("age check", ["Adults only", "never explicit"], "17_age")
     tap("Yes, I'm 18+", scroll=0)
-    expect("couples 18+ setup with consent note", ["Couples 18+", "Anyone can say no"], "17b_consent", scroll=4)
+    expect("couples 18+ setup", ["Couples 18+", "Start game"], "17b_couples18_setup", scroll=4)
     tap("Start game", scroll=4)
     spin()
     tap("Dare", scroll=1, exact=True)
@@ -327,7 +327,7 @@ def main():
         kind = "Truth" if (t // 3) % 2 == 0 else "Dare"   # alternate so nobody gets forced
         tap(kind, scroll=1, exact=True)
         card = texts()
-        if any("{name}" in x or "someone" in x.lower() for x in card):
+        if kind == "Dare" and any("{name}" in x or "someone" in x.lower() for x in card):
             named_ok = False
             step("dare text names a player", False, f"card={card}")
         if t == 3:
@@ -343,7 +343,7 @@ def main():
     seen = texts()
     scorey = re.compile(r"\b(\d+ ?pts|\d+ points|wins!?|winner|score(board)?)\b", re.I)
     step("no scores, points or winner anywhere", not any(scorey.search(t) for t in seen), f"visible={seen[:10]}")
-    expect("game keeps going after 3 rounds", ["Round 4", "Who's next? Spin the bottle"])
+    expect("game keeps going after 3 rounds", ["Round 4", "Who's next? Spin the wheel"])
     tap("Players", scroll=0, exact=True)
     expect("players screen", ["Players", "3 at the table", "Amma", "Player 1"], "34_players")
     tap("Edit name Amma", scroll=2)

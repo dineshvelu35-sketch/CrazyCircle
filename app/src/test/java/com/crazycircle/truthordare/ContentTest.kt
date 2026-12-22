@@ -38,7 +38,8 @@ class ContentTest {
             assertEquals("$lang line count", cat.size, lines.size)
             assertTrue("$lang has a blank line", lines.none { it.isBlank() })
             assertEquals("$lang has duplicates", lines.size, lines.toSet().size)
-            assertTrue("$lang has leftover placeholder", lines.none { '{' in it || '}' in it })
+            // {name} is the one slot the app fills (another player's name); anything else is a leftover
+            assertTrue("$lang has leftover placeholder", lines.map { it.replace("{name}", "") }.none { '{' in it || '}' in it })
             assertTrue("$lang has an em dash", lines.none { '\u2014' in it })
         }
         assertEquals(cat.size, cat.keys.toSet().size)
