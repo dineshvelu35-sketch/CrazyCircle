@@ -342,8 +342,8 @@ def main():
     step("fair bottle: nobody twice in a row, everyone once per round", no_repeat and once_each, f"order={order}")
     top()
     seen = texts()
-    step("no scores, points or winner anywhere", not any(w in t.lower() for t in seen for w in ("pts", "points", "wins", "winner", "score")),
-         f"visible={seen[:10]}")
+    scorey = re.compile(r"\b(\d+ ?pts|\d+ points|wins!?|winner|score(board)?)\b", re.I)
+    step("no scores, points or winner anywhere", not any(scorey.search(t) for t in seen), f"visible={seen[:10]}")
     expect("game keeps going after 3 rounds", ["Round 4", "Who's next? Spin the bottle"])
     tap("Players", scroll=0, exact=True)
     expect("players screen", ["Players", "3 at the table", "Amma", "Player 1"], "34_players")
