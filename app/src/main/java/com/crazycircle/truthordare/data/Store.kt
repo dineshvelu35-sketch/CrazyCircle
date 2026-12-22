@@ -13,26 +13,24 @@ object Codec {
     fun session(s: Session): String = sessionObj(s).toString()
 
     fun sessionObj(s: Session): JSONObject = JSONObject().apply {
-        put("v", 2)
+        put("v", 3)
         put("id", s.id)
         put("mode", s.mode.id)
         put("level", s.level.id)
         put("players", JSONArray().apply {
             s.players.forEach {
-                put(JSONObject().put("id", it.id).put("n", it.name).put("s", it.score).put("d", it.done)
-                    .put("k", it.skipped).put("t", it.turns))
+                put(JSONObject().put("id", it.id).put("n", it.name).put("t", it.turns))
             }
         })
         put("cur", s.current)
         put("order", s.order.id)
         put("round", s.round)
         put("played", JSONArray(s.playedThisRound))
-        put("limit", s.roundLimit)
         put("dir", s.direction)
         put("passes", s.passes)
         put("revealed", s.revealed)
         put("seen", JSONArray(s.seen))
-        put("fin", s.finished)
+        put("spun", s.spun)
         put("at", s.updated)
         s.card?.let { put("card", card(it)) }
     }
@@ -47,7 +45,7 @@ object Codec {
         val arr = o.getJSONArray("players")
         val players = List(arr.length()) { i ->
             val v = arr.get(i)
-            if (v is JSONObject) Player(v.getInt("id"), v.getString("n"), v.optInt("s"), v.optInt("d"), v.optInt("k"), v.optInt("t"))
+            if (v is JSONObject) Player(v.getInt("id"), v.getString("n"), v.optInt("t"))
             else Player(i + 1, v.toString()) // version 1 saved plain names
         }.ifEmpty { listOf(Player(1, "1")) }
         val seen = o.optJSONArray("seen")?.let { a -> List(a.length()) { a.getInt(it) } } ?: emptyList()
@@ -62,13 +60,12 @@ object Codec {
             order = TurnOrder.of(o.optString("order")),
             round = o.optInt("round", 1).coerceAtLeast(1),
             playedThisRound = played,
-            roundLimit = o.optInt("limit"),
             direction = if (o.optInt("dir", 1) < 0) -1 else 1,
             passes = o.optInt("passes"),
             card = o.optJSONObject("card")?.let { card(it) },
             revealed = o.optBoolean("revealed", true),
             seen = seen,
-            finished = o.optBoolean("fin"),
+            spun = o.optBoolean("spun"),
             updated = o.optLong("at"),
         )
     } catch (e: Exception) {
@@ -79,7 +76,8 @@ object Codec {
 
     fun sessions(json: String?): List<Session> = try {
         val a = JSONArray(json ?: "[]")
-        (0 until a.length()).mapNotNull { a.optJSONObject(it)?.let { o -> session(o) } }
+        // v2 kept finished games for the results screen; there are no results any more, so drop them
+        (0 until a.length()).mapNotNull { a.optJSONObject(it)?.takeIf { o -> !o.optBoolean("fin") }?.let { o -> session(o) } }
     } catch (e: Exception) {
         emptyList()
     }

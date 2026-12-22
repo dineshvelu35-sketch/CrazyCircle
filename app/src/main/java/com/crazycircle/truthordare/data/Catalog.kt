@@ -11,42 +11,60 @@ enum class CType(val code: String) {
     }
 }
 
-/** Audience tags, same bit order as tools/content/build_content.py. */
+/** Audience tags, same bit order as tools/content/build_content.py ("KFTCHRLPXOVYZBMQ"). */
 object Tag {
-    const val K = 1        // kids
-    const val F = 2        // family
-    const val T = 4        // teen
-    const val C = 8        // college
-    const val H = 16       // hostel
-    const val R = 32       // friends
-    const val L = 64       // couples 18+
-    const val P = 128      // party
-    const val X = 256      // crazy
-    const val O = 512      // office
-    const val V = 1024     // travel
-    const val GEN = 1983   // everyone except couples
-    const val ADULT = 1982 // everyone except kids and couples
+    const val K = 1          // kids
+    const val F = 2          // family
+    const val T = 4          // teens
+    const val C = 8          // college
+    const val H = 16         // hostel
+    const val R = 32         // friends
+    const val L = 64         // couples 18+
+    const val P = 128        // party
+    const val X = 256        // crazy
+    const val O = 512        // office
+    const val V = 1024       // travel
+    const val Y = 2048       // friends funny
+    const val Z = 4096       // friends 18+
+    const val B = 8192       // best friends
+    const val M = 16384      // couples romantic
+    const val Q = 32768      // classic
+    const val GEN = 44991    // every deck that isn't 18+ or couples
+    const val ADULT = 44990  // same minus Kids (pool name from v1, it is not 18+)
+    const val EIGHTEEN = L or Z
 }
 
-enum class Mode(val id: String, val bit: Int, val preferSpecial: Boolean) {
-    CLASSIC("classic", 0, false),
-    FUNNY("funny", 0, false),
-    KIDS("kids", Tag.K, false),
-    FAMILY("family", Tag.F, true),
-    TEEN("teen", Tag.T, true),
-    COLLEGE("college", Tag.C, true),
-    HOSTEL("hostel", Tag.H, true),
-    FRIENDS("friends", Tag.R, true),
-    COUPLES("couples", Tag.L, false),
-    PARTY("party", Tag.P, true),
-    CRAZY("crazy", Tag.X, false),
-    OFFICE("office", Tag.O, true),
-    MYSTERY("mystery", 0, false),
-    TRAVEL("travel", Tag.V, true),
-    CUSTOM("custom", 0, false);
+/**
+ * A deck. [mask] is what the deck may draw from, [own] is its own letter (its hand-written cards carry only
+ * that letter). [adult] decks sit behind the 18+ check. Ids stay stable so saved games from older versions load.
+ */
+enum class Mode(val id: String, val mask: Int, val own: Int, val adult: Boolean = false, val preferSpecial: Boolean = true) {
+    CLASSIC("classic", Tag.Q, Tag.Q, preferSpecial = false),
+    KIDS("kids", Tag.K, Tag.K, preferSpecial = false),
+    FAMILY("family", Tag.F, Tag.F),
+    TEENS("teen", Tag.T, Tag.T),
+    FRIENDS("friends", Tag.R, Tag.R),
+    FRIENDS_FUNNY("funny", Tag.Y, Tag.Y, preferSpecial = false),
+    FRIENDS_18("friends18", Tag.Z or Tag.R, Tag.Z, adult = true),
+    BEST_FRIENDS("bestfriends", Tag.B, Tag.B),
+    COLLEGE("college", Tag.C, Tag.C),
+    HOSTEL("hostel", Tag.H, Tag.H),
+    COUPLES_ROMANTIC("couples", Tag.M, Tag.M),
+    COUPLES_18("couples18", Tag.L or Tag.M, Tag.L, adult = true),
+    PARTY("party", Tag.P, Tag.P),
+    CRAZY("crazy", Tag.X, Tag.X, preferSpecial = false),
+    OFFICE("office", Tag.O, Tag.O),
+    TRAVEL("travel", Tag.V, Tag.V),
+    CUSTOM("custom", Tag.GEN, 0, preferSpecial = false);
 
     companion object {
-        fun of(id: String?): Mode = entries.firstOrNull { it.id == id } ?: CLASSIC
+        /** The 16 decks shown to players, in menu order. */
+        val decks: List<Mode> get() = entries.filter { it != CUSTOM }
+
+        fun of(id: String?): Mode = entries.firstOrNull { it.id == id } ?: when (id) {
+            "mystery" -> CLASSIC   // v1 had a Mystery mode; the Mystery Box tool covers it now
+            else -> CLASSIC
+        }
     }
 }
 
@@ -84,16 +102,12 @@ class Catalog(
     fun indexOf(key: String): Int = keyIndex[key] ?: -1
     fun isFunny(i: Int) = flags[i].toInt() and 1 != 0
     fun isRapid(i: Int) = flags[i].toInt() and 2 != 0
+    fun isHand(i: Int) = flags[i].toInt() and 4 != 0
+    fun isAdultOnly(i: Int) = masks[i] and Tag.EIGHTEEN != 0
     fun isSpecial(i: Int) = masks[i] != Tag.GEN && masks[i] != Tag.ADULT
 
-    fun fitsMode(i: Int, mode: Mode): Boolean {
-        val m = masks[i]
-        return when (mode) {
-            Mode.COUPLES -> m and Tag.L != 0
-            Mode.CLASSIC, Mode.FUNNY, Mode.MYSTERY, Mode.CUSTOM -> m and Tag.GEN != 0
-            else -> m and mode.bit != 0
-        }
-    }
+    /** Strict audience filter: a card fits a deck only if it carries one of the deck's letters. */
+    fun fitsMode(i: Int, mode: Mode): Boolean = masks[i] and mode.mask != 0
 
     /** Returns an index, or -1 if nothing fits. Avoids [seen] until every candidate has been seen. */
     fun pick(
@@ -107,6 +121,14 @@ class Catalog(
         val base = ofType(type).filter { fitsMode(it, mode) && (!rapidOnly || isRapid(it)) }
         if (base.isEmpty()) return -1
         val effective = if (mode == Mode.CRAZY && level == Level.EASY) Level.MEDIUM else level
+        // The deck's own hand-written cards come first (about 7 draws in 10) until every one has been seen.
+        if (!rapidOnly && mode.own != 0 && rnd.nextInt(100) < 70) {
+            val all = base.filter { isHand(it) && masks[it] and mode.own != 0 && it !in seen }
+            // Easy and Medium stay strict. Hard prefers the bolder hand-written cards, then the rest of the deck's own.
+            val own = if (effective == Level.HARD) all.filter { levels[it] >= 2 }.ifEmpty { all }
+            else all.filter { levelMatches(levels[it].toInt(), effective) }
+            if (own.isNotEmpty()) return own[rnd.nextInt(own.size)]
+        }
         var pool = base.filter { levelMatches(levels[it].toInt(), effective) }.ifEmpty { base }
         val preferred = when (effective) { Level.EASY -> 1; Level.MEDIUM -> 2; Level.HARD -> 3 }
         if (effective != Level.EASY && rnd.nextInt(100) < 60) {
@@ -115,7 +137,7 @@ class Catalog(
         if (mode.preferSpecial && rnd.nextInt(100) < 35) {
             pool = pool.filter { isSpecial(it) }.ifEmpty { pool }
         }
-        if (mode == Mode.FUNNY && rnd.nextInt(100) < 70) {
+        if (mode == Mode.FRIENDS_FUNNY && rnd.nextInt(100) < 70) {
             pool = pool.filter { isFunny(it) }.ifEmpty { pool }
         }
         val fresh = pool.filter { it !in seen }
@@ -153,6 +175,7 @@ class Catalog(
                 var f = 0
                 if ('f' in p[3]) f = f or 1
                 if ('r' in p[3]) f = f or 2
+                if ('h' in p[3]) f = f or 4
                 flags[i] = f.toByte()
                 keys[i] = p[4]
             }

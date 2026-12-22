@@ -46,17 +46,18 @@ import com.crazycircle.truthordare.R
 import com.crazycircle.truthordare.data.Mode
 
 fun modeIcon(m: Mode): ImageVector = when (m) {
-    Mode.CLASSIC -> Ic.bubble; Mode.FUNNY -> Ic.laugh; Mode.KIDS -> Ic.balloon; Mode.FAMILY -> Ic.house
-    Mode.TEEN -> Ic.headphones; Mode.COLLEGE -> Ic.cap; Mode.HOSTEL -> Ic.bunk; Mode.FRIENDS -> Ic.friends
-    Mode.COUPLES -> Ic.hearts; Mode.PARTY -> Ic.party; Mode.CRAZY -> Ic.spiral; Mode.OFFICE -> Ic.briefcase
-    Mode.MYSTERY -> Ic.question; Mode.TRAVEL -> Ic.suitcase; Mode.CUSTOM -> Ic.pencil
+    Mode.CLASSIC -> Ic.bubble; Mode.KIDS -> Ic.balloon; Mode.FAMILY -> Ic.house; Mode.TEENS -> Ic.headphones
+    Mode.FRIENDS -> Ic.friends; Mode.FRIENDS_FUNNY -> Ic.laugh; Mode.FRIENDS_18 -> Ic.wink; Mode.BEST_FRIENDS -> Ic.rings
+    Mode.COLLEGE -> Ic.cap; Mode.HOSTEL -> Ic.bunk; Mode.COUPLES_ROMANTIC -> Ic.hearts; Mode.COUPLES_18 -> Ic.heartBolt
+    Mode.PARTY -> Ic.party; Mode.CRAZY -> Ic.spiral; Mode.OFFICE -> Ic.briefcase; Mode.TRAVEL -> Ic.suitcase
+    Mode.CUSTOM -> Ic.pencil
 }
 
 fun modeColor(m: Mode, p: Palette): Color = p.tiles[m.ordinal % p.tiles.size]
 
-/** Picking a mode opens the setup sheet (couples asks for age first). */
+/** Picking a deck opens the setup sheet. The two 18+ decks ask for age first. */
 fun openMode(state: AppState, m: Mode, askAge: () -> Unit) {
-    if (m == Mode.COUPLES && !state.adultOk) { askAge(); return }
+    if (m.adult && !state.adultOk) { state.pendingAdult = m; askAge(); return }
     state.setupMode = m
     state.showSetup = true
     state.tab = Tab.PLAY
@@ -84,13 +85,13 @@ fun HomeScreen(state: AppState, dark: Boolean, askAge: () -> Unit) {
                     modifier = Modifier.align(Alignment.CenterEnd).size(110.dp).offset(x = 14.dp).rotate(-8f),
                 )
             }
-            // streak + points
+            // streak + badges (no points: this is a party game, nobody is keeping score)
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Pill(stringResource(R.string.streak_days, state.streak.shown(state.today)), Ic.flame, p.butter)
-                Pill(stringResource(R.string.points, state.points), Ic.star, p.mint)
+                Pill(stringResource(R.string.badges_count, state.unlocked.size), Ic.trophy, p.mint)
             }
             // resume
-            state.saved.firstOrNull { !it.finished }?.let { g ->
+            state.saved.firstOrNull()?.let { g ->
                 Spacer(Modifier.height(14.dp))
                 ListCard(
                     icon = Ic.playTri, color = p.truth,
@@ -107,7 +108,7 @@ fun HomeScreen(state: AppState, dark: Boolean, askAge: () -> Unit) {
                     }.padding(8.dp),
                 )
             }
-            val featured = listOf(Mode.CLASSIC, Mode.FUNNY, Mode.FAMILY, Mode.KIDS, Mode.CRAZY, Mode.COLLEGE)
+            val featured = listOf(Mode.CLASSIC, Mode.FRIENDS_FUNNY, Mode.FAMILY, Mode.KIDS, Mode.PARTY, Mode.FRIENDS)
             featured.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { m ->

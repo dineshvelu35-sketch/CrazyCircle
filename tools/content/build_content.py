@@ -5,22 +5,33 @@ Writes app/src/main/assets/content/{meta.tsv,en.txt,ta.txt,te.txt,hi.txt} (one c
 same line number in every file) and docs/CONTENT_REPORT.md. Fails if a count is off, a line repeats
 in any language, a placeholder is left over, or an unsafe word slips in.
 
-meta.tsv columns: type, level (1-3), tag bitmask, flags (f = fits Funny mode, r = fits Rapid Fire), key
+meta.tsv columns: type, level (1-3), tag bitmask, flags (f = funny, r = rapid fire, h = hand-written deck card), key
+
+Tag letters (bit order KFTCHRLPXOVYZBMQ):
+  K kids, F family, T teens, C college, H hostel, R friends, L couples 18+, P party, X crazy, O office,
+  V travel, Y friends funny, Z friends 18+, B best friends, M couples romantic, Q classic.
+Pool notation: * = every non-adult deck, A = every non-adult deck except Kids, L = couples (romantic),
+W = couples 18+ only, Z = friends 18+ only. Adult cards (L or Z) never carry any other letter.
 """
 import itertools, os, random, re, sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import p_truth as PT, p_dare as PD, p_daily as PY  # noqa: E402
+import h1_classic_kids_family_teens as H1, h2_friends as H2, h3_college_hostel_couples as H3, h4_party_crazy_office_travel as H4  # noqa: E402,E501
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "content")
 LANGS = ("en", "ta", "te", "hi")
 TARGET = {"truth": 5000, "dare": 5000, "funny": 2000, "mini": 2000, "daily": 3650}
 
-BITS = {c: 1 << i for i, c in enumerate("KFTCHRLPXOV")}
-GEN = set("KFTCHRPXOV")
-ADULT = GEN - {"K"}
+BITS = {c: 1 << i for i, c in enumerate("KFTCHRLPXOVYZBMQ")}
+GEN = set("KFTCHRPXOVYBQ")
+ADULT = GEN - {"K"}          # "A": everything except Kids (name kept from v1; it is not 18+)
+EIGHTEEN = {"L", "Z"}
+HAND_DECKS = {"classic": "Q", "kids": "K", "family": "F", "teens": "T", "friends": "R", "friends_funny": "Y",
+              "friends_18": "Z", "best_friends": "B", "college": "C", "hostel": "H", "couples_romantic": "M",
+              "couples_18": "L", "party": "P", "crazy": "X", "office": "O", "travel": "V"}
 
 
 def tagset(s):
@@ -30,7 +41,15 @@ def tagset(s):
         out |= GEN
     if "A" in s:
         out |= ADULT
-    out |= {c for c in s if c in BITS}
+    for c in s:
+        if c == "L":
+            out.add("M")          # pool "L" = couples, romantic side (also shown in Couples 18+)
+        elif c == "W":
+            out.add("L")          # couples 18+ only
+        elif c == "R":
+            out |= {"R", "Y", "B"}
+        elif c in BITS:
+            out.add(c)
     return out
 
 
@@ -49,7 +68,8 @@ def parse(block, cols=4):
         if len(parts) >= 6:
             lvl = int(parts[5])
         hio = parts[6] if len(parts) >= 7 else None
-        rows.append({"t": texts, "tags": tags, "flags": flags, "lvl": lvl, "hio": hio})
+        rows.append({"t": texts, "tags": tags, "flags": flags, "lvl": lvl, "hio": hio,
+                     "raw": parts[4].split(",")[0] if len(parts) >= 5 else "*"})
     return rows
 
 
@@ -96,6 +116,28 @@ class Item:
     def __init__(self, typ, text, tags, lvl, flags, key):
         self.type, self.text, self.tags, self.lvl, self.flags, self.key = typ, text, tags, lvl, flags, key
         self.special = tags != GEN and tags != ADULT  # narrower than "everyone": keep these first
+        self.grp = None
+
+
+ADULT_Q_SKIP = re.compile(r"cried|nobody was watching|in this group|younger self|as a child|parents")
+
+
+def hand(typ):
+    """The hand-written decks: 20 truths and 20 dares per category, each tagged with only its own deck."""
+    out = []
+    for mod in (H1, H2, H3, H4):
+        for deck, d in mod.HAND.items():
+            rows = [l for l in d[typ].strip().splitlines() if l.strip()]
+            if len(rows) != 20:
+                raise SystemExit(f"{deck} {typ}: {len(rows)} cards, want 20")
+            for i, line in enumerate(rows):
+                parts = [p.strip() for p in line.split(" | ")]
+                if len(parts) != 5:
+                    raise SystemExit(f"bad hand line: {line}")
+                it = Item(typ, tuple(parts[:4]), {HAND_DECKS[deck]}, int(parts[4]),
+                          "fh" if deck == "friends_funny" else "h", f"h.{deck}.{typ[0]}{i}")
+                out.append(it)
+    return out
 
 
 # ---------------- truths ----------------
@@ -112,10 +154,17 @@ def truths():
     qs, topics = parse(PT.TOPIC_Q), parse(PT.TOPICS)
     for qi, q in enumerate(qs):
         for ti, t in enumerate(topics):
-            person, couple = "p" in t["flags"], "L" in t["tags"]
+            person, couple = "p" in t["flags"], "M" in t["tags"] or t["tags"] & EIGHTEEN
             if person and "n" in q["flags"]:
                 continue
             if couple and "c" in q["flags"]:
+                continue
+            if t["tags"] & EIGHTEEN:
+                # 18+ topics only meet couple-friendly questions that read well with them
+                if "L" not in q["raw"] or ADULT_Q_SKIP.search(q["t"][0]):
+                    continue
+                g["topic"].append(Item("truth", tfill(q, t), set(t["tags"]), max(q["lvl"], t["lvl"], 2), "",
+                                       f"tq.{qi}.{ti}"))
                 continue
             tags = q["tags"] & t["tags"]
             if not tags:
@@ -132,7 +181,8 @@ def truths():
     for name in ("FOODS", "PLACES"):
         for i, x in enumerate(pools[name]):
             g["rate"].append(Item("truth", fill(PT.RATE_T, x=x["t"]), GEN, 1, "r", f"rt.{name[:2]}.{i}"))
-    return g, ["topic", "likely", "pick", "rate"], "wr"
+    g["hand"] = hand("truth")
+    return g, ["hand", "topic", "likely", "pick", "rate"], "wr"
 
 
 # ---------------- dares ----------------
@@ -141,7 +191,7 @@ def dares():
     acts, styles = parse(PD.ACTIONS), parse(PD.STYLES)
     for ai, a in enumerate(acts):
         for si, s in enumerate(styles):
-            tags = a["tags"] & (s["tags"] | {"L"})
+            tags = a["tags"] & (s["tags"] | {"M"})
             g["like"].append(Item("dare", fill(PD.LIKE_T, a=a["t"], s=s["t"]), tags, max(a["lvl"], s["lvl"]), "f",
                                   f"lk.{ai}.{si}"))
     cons = parse(PD.CONSTRAINTS)
@@ -162,7 +212,8 @@ def dares():
             if tags:
                 g["tdare"].append(Item("dare", tfill(q, t), tags,
                                        max(q["lvl"], t["lvl"]), "", f"td.{qi}.{ti}"))
-    return g, ["phys", "limit", "tdare"], "like"
+    g["hand"] = hand("dare")
+    return g, ["hand", "phys", "limit", "tdare"], "like"
 
 
 # ---------------- funny ----------------
@@ -280,9 +331,10 @@ def dailies():
 
 
 # ---------------- selection + checks ----------------
-UNSAFE = re.compile(r"\b(alcohol|beer|wine|drunk|vodka|cigarette|smoke weed|kiss|lick|naked|strip|sexy|sex|knife|"
-                    r"blade|fire|lighter|slap|punch|hit someone|choke|stranger|prank call|password|address|bully|"
-                    r"fat|ugly|stupid|idiot|religion|caste)\b", re.I)
+UNSAFE = re.compile(r"\b(alcohol|beer|wine|drunk|vodka|cigarette|smoke weed|lick|naked|strip|sexy|sex|knife|"
+                    r"blade|fire|lighter|slap|punch|hit someone|choke|stranger|prank call|(?<!WiFi )password|address|"
+                    r"bully|fat|ugly|stupid|idiot|religion|caste|bed(room)?|undress|body shots?)\b", re.I)
+KISS = re.compile(r"\bkiss", re.I)
 
 
 def pick(groups, fixed, filler, target, seed):
@@ -356,6 +408,12 @@ def main():
             errors.append(f"unsafe word '{m.group(0)}': {it.text[0]}")
         if not it.tags:
             errors.append(f"no audience: {it.text[0]}")
+        if KISS.search(it.text[0]) and not it.tags <= EIGHTEEN:
+            errors.append(f"kiss outside 18+: {it.text[0]}")
+        if it.tags & EIGHTEEN and len(it.tags) != 1:
+            errors.append(f"18+ card leaks into other decks {sorted(it.tags)}: {it.text[0]}")
+        if it.type in ("funny", "mini", "daily") and it.tags & EIGHTEEN:
+            errors.append(f"18+ in {it.type}: {it.text[0]}")
     for typ, n, *_ in report:
         if n != TARGET[typ]:
             errors.append(f"{typ}: {n} != {TARGET[typ]}")
@@ -376,23 +434,31 @@ def main():
     lines = ["# CrazyCircle content report", "",
              "Generated by `tools/content/build_content.py`. Every line exists in English, Tamil, Telugu and Hindi.",
              "No line repeats in any language (checked on every build).", "",
-             "| Type | Count | Easy | Medium | Challenging | Kids-safe | Couples 18+ |", "|---|---|---|---|---|---|---|"]
+             "| Type | Count | Easy | Medium | Challenging | Kids-safe | 18+ only |", "|---|---|---|---|---|---|---|"]
     for typ, n, avail, used in report:
         its = [i for i in all_items if i.type == typ]
         lv = Counter(i.lvl for i in its)
         lines.append(f"| {typ} | {n} | {lv[1]} | {lv[2]} | {lv[3]} | {sum('K' in i.tags for i in its)} | "
-                     f"{sum('L' in i.tags for i in its)} |")
+                     f"{sum(bool(i.tags & EIGHTEEN) for i in its)} |")
     lines += ["", f"**Total: {len(all_items)}**", "", "## Mode coverage (items each mode can draw from)", "",
               "| Mode tag | Truths | Dares | Funny | Mini-games |", "|---|---|---|---|---|"]
-    for c, name in zip("KFTCHRLPXOV", ["Kids", "Family", "Teen", "College", "Hostel", "Friends", "Couples 18+",
-                                        "Party", "Crazy", "Office", "Travel"]):
-        row = [sum(1 for i in all_items if i.type == t and c in i.tags) for t in ("truth", "dare", "funny", "mini")]
-        lines.append(f"| {name} | " + " | ".join(map(str, row)) + " |")
+    decks = [("Classic", "Q"), ("Kids", "K"), ("Family", "F"), ("Teens", "T"), ("Friends", "R"),
+             ("Friends Funny", "Y"), ("Friends 18+", "ZR"), ("Best Friends", "B"), ("College", "C"),
+             ("Hostel", "H"), ("Couples Romantic", "M"), ("Couples 18+", "LM"), ("Party", "P"), ("Crazy", "X"),
+             ("Office", "O"), ("Travel", "V")]
+    lines[-2:] = ["| Deck | Hand-written truths | Hand-written dares | Truths | Dares | Funny | Mini-games |",
+                  "|---|---|---|---|---|---|---|"]
+    for name, cs in decks:
+        own = cs[0]
+        hw = [sum(1 for i in all_items if i.type == t and i.grp == "hand" and own in i.tags) for t in ("truth", "dare")]
+        row = [sum(1 for i in all_items if i.type == t and set(cs) & i.tags) for t in ("truth", "dare", "funny", "mini")]
+        lines.append(f"| {name} | {hw[0]} | {hw[1]} | " + " | ".join(map(str, row)) + " |")
     lines += ["", "## How each type is built", ""]
     for typ, n, avail, used in report:
         lines.append(f"- **{typ}**: " + ", ".join(f"{k} {used.get(k, 0)} of {avail[k]}" for k in sorted(avail)))
-    lines += ["", "Pools are hand-written in all four languages; sentences are built from them with templates that",
-              "carry the right grammatical case for each language. Tamil, Telugu and Hindi need a native read-through."]
+    lines += ["", "Every deck has 20 truths and 20 dares written by hand for that deck only (the `hand` group); the app",
+              "serves those first. The rest are built from hand-written pools with templates that carry the right",
+              "grammatical case for each language. 18+ cards carry a single 18+ letter, so no other deck can draw them."]
     os.makedirs(os.path.join(ROOT, "docs"), exist_ok=True)
     with open(os.path.join(ROOT, "docs", "CONTENT_REPORT.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

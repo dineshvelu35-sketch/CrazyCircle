@@ -30,6 +30,10 @@ object Links {
     const val SHARE_URL = "$STORE_URL&referrer=utm_source%3Dcard_share"
     /** Developer name on Google Play. Change here if the listing uses a different name. */
     const val PUBLISHER = "Super Apps for India"
+    /** Google Play developer id for "Super Apps for India". Opens the developer page with all our apps. */
+    const val DEV_ID = "7910634266446515773"
+    const val EXPLORE_MARKET = "market://dev?id=$DEV_ID"
+    const val EXPLORE_WEB = "https://play.google.com/store/apps/dev?id=$DEV_ID"
 }
 
 object Share {

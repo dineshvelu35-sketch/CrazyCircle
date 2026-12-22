@@ -15,16 +15,17 @@ import org.junit.Test
 import kotlin.random.Random
 
 class MultiplayerTest {
-    private fun game(n: Int, order: TurnOrder = TurnOrder.IN_ORDER, limit: Int = 0, seed: Int = 1) =
-        Session.start(1L, Mode.PARTY, Level.MEDIUM, (1..n).map { "P$it" }, order, limit, Random(seed))
+    private fun game(n: Int, order: TurnOrder = TurnOrder.IN_ORDER, seed: Int = 1) =
+        Session.start(1L, Mode.PARTY, Level.MEDIUM, (1..n).map { "P$it" }, order, Random(seed))
 
     /** Plays [turns] turns and returns who played each one, with the round it belonged to. */
     private fun play(s0: Session, turns: Int, rnd: Random): List<Pair<Int, Int>> {
         var s = s0
         val out = ArrayList<Pair<Int, Int>>()
         repeat(turns) {
+            if (s.needsSpin) s = s.afterSpin()       // the bottle lands on s.current
             out.add(s.round to s.current)
-            s = s.score(10, true).advance(rnd)
+            s = s.withCard(Card("truth", it), hidden = false).advance(rnd)
         }
         return out
     }
@@ -32,7 +33,7 @@ class MultiplayerTest {
     @Test fun fairRandomForEveryGroupSize() {
         for (n in 2..30) {
             val rnd = Random(n)
-            val seq = play(game(n, TurnOrder.RANDOM, seed = n), n * 40, rnd)
+            val seq = play(game(n, TurnOrder.BOTTLE, seed = n), n * 40, rnd)
             seq.zipWithNext().forEach { (a, b) -> assertNotEquals("n=$n same player twice in a row", a.second, b.second) }
             seq.groupBy { it.first }.values.forEach { round ->
                 assertEquals("n=$n each player once per round", (1..n).toSet(), round.map { it.second }.toSet())
@@ -43,7 +44,7 @@ class MultiplayerTest {
     }
 
     @Test fun randomOrderActuallyVaries() {
-        val seq = play(game(6, TurnOrder.RANDOM), 60, Random(9)).map { it.second }
+        val seq = play(game(6, TurnOrder.BOTTLE), 60, Random(9)).map { it.second }
         val rounds = seq.chunked(6).map { it.joinToString() }.toSet()
         assertTrue("random order should not repeat every round", rounds.size > 3)
     }
@@ -59,31 +60,30 @@ class MultiplayerTest {
         assertEquals(3, s.current)
     }
 
-    @Test fun soloKeepsTheSamePlayerAndCountsRounds() {
-        var s = game(1)
-        assertTrue(s.solo)
-        repeat(5) { s = s.score(15, true).advance(Random(2)) }
-        assertEquals(1, s.current); assertEquals(6, s.round); assertEquals(75, s.players[0].score)
+    @Test fun soloKeepsTheSamePlayerAndNeverSpins() {
+        var s = game(1, TurnOrder.BOTTLE)
+        assertTrue(s.solo); assertFalse(s.needsSpin)
+        repeat(5) { s = s.advance(Random(2)) }
+        assertEquals(1, s.current); assertEquals(6, s.round); assertEquals(5, s.players[0].turns)
     }
 
-    @Test fun roundLimitEndsTheGame() {
-        var s = game(3, limit = 2)
-        repeat(5) { s = s.advance(Random(3)); assertFalse(s.finished) }
-        s = s.advance(Random(3))
-        assertTrue(s.finished); assertEquals(2, s.round)
+    @Test fun bottleTurnStartsUnspunAndTheGameNeverEnds() {
+        var s = game(4, TurnOrder.BOTTLE)
+        assertTrue("first turn needs the bottle", s.needsSpin)
+        s = s.afterSpin()
+        assertFalse(s.needsSpin)
+        s = s.withCard(Card("dare", 7), hidden = false).advance(Random(1))
+        assertTrue("every new turn needs the bottle again", s.needsSpin)
+        assertNull(s.card)
+        repeat(200) { s = s.afterSpin().advance(Random(it)) }   // no round limit, no finish, no winner
+        assertTrue(s.round > 40)
+        var o = game(3, TurnOrder.IN_ORDER)
+        assertFalse("round the circle needs no bottle", o.needsSpin)
     }
 
-    @Test fun scoresRankingAndTies() {
-        var s = game(3)
-        s = s.score(10, true).advance(Random(1))      // P1 10
-        s = s.score(15, true).advance(Random(1))      // P2 15
-        s = s.score(0, false).advance(Random(1))      // P3 skipped
-        assertEquals(listOf("P2", "P1", "P3"), s.ranking().map { it.name })
-        assertEquals(listOf("P2"), s.winners().map { it.name })
-        assertEquals(1, s.players[2].skipped)
-        s = s.score(5, true)                          // P1 15, tie with P2
-        assertEquals(setOf("P1", "P2"), s.winners().map { it.name }.toSet())
-        assertNull(s.leader())
+    @Test fun drawingACardCountsAsSpun() {
+        val s = game(3, TurnOrder.BOTTLE).withCard(Card("truth", 3), hidden = true)
+        assertFalse(s.needsSpin); assertFalse(s.revealed)
     }
 
     @Test fun addRenameAndRemovePlayers() {
@@ -100,20 +100,20 @@ class MultiplayerTest {
     }
 
     @Test fun fairPickNeverChoosesTheCurrentPlayer() {
-        val s = game(5, TurnOrder.RANDOM)
+        val s = game(5, TurnOrder.BOTTLE)
         val rnd = Random(4)
         repeat(500) { assertNotEquals(s.current, s.pickFair(rnd)) }
     }
 
-    @Test fun rematchKeepsPlayersAndClearsScores() {
-        val s = game(4).score(20, true).advance(Random(1)).copy(finished = true)
-        val r = s.rematch(2L, Random(1))
-        assertEquals(s.players.map { it.name }, r.players.map { it.name })
-        assertTrue(r.players.all { it.score == 0 }); assertFalse(r.finished); assertEquals(1, r.round)
+    @Test fun removingTheCurrentPlayerMidSpinPassesTheTurnOn() {
+        var s = game(3, TurnOrder.BOTTLE).afterSpin()
+        val me = s.current
+        s = s.removePlayer(me)
+        assertTrue(s.player(me) == null); assertTrue(s.needsSpin)
     }
 
     @Test fun multiplayerGameSurvivesSaveAndLoad() {
-        val s = game(4, TurnOrder.RANDOM, limit = 5).score(15, true).advance(Random(5))
+        val s = game(4, TurnOrder.BOTTLE).afterSpin().advance(Random(5)).afterSpin()
             .copy(card = Card("dare", 42), revealed = false, seen = listOf(1, 42), passes = 1, updated = 99L)
         assertEquals(s, Codec.session(Codec.session(s)))
         assertNull(Codec.session("{broken"))
@@ -126,6 +126,20 @@ class MultiplayerTest {
         assertEquals(listOf("Amma", "Kavin"), s.players.map { it.name })
         assertEquals("Kavin", s.currentPlayer)
         assertEquals(Mode.KIDS, s.mode); assertEquals(-1, s.direction); assertEquals(42, s.card?.index)
+    }
+
+    @Test fun version2SavesLoadAndFinishedOnesAreDropped() {
+        val v2 = """[{"v":2,"id":5,"mode":"couples","level":2,"players":[{"id":1,"n":"Anu","s":40,"d":3,"k":1,"t":4},
+            |{"id":2,"n":"Ravi","s":10,"d":1,"k":0,"t":3}],"cur":2,"order":"random","round":4,"played":[1],"limit":5,
+            |"fin":false},{"v":2,"id":6,"mode":"mystery","level":1,"players":["A","B"],"fin":true}]""".trimMargin()
+        val list = Codec.sessions(v2)
+        assertEquals(1, list.size)
+        val s = list[0]
+        assertEquals(Mode.COUPLES_ROMANTIC, s.mode); assertEquals(TurnOrder.BOTTLE, s.order)
+        assertEquals(listOf("Anu", "Ravi"), s.players.map { it.name }); assertEquals(4, s.players[0].turns)
+        assertEquals("Ravi", s.currentPlayer)
+        assertEquals(Mode.CLASSIC, Mode.of("mystery")); assertEquals(Mode.FRIENDS_FUNNY, Mode.of("funny"))
+        assertEquals(Mode.TEENS, Mode.of("teen"))
     }
 
     @Test fun savedGamesKeepNewestFirstAndCap() {

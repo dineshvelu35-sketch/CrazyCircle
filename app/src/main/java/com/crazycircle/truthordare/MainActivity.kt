@@ -176,7 +176,7 @@ fun App(state: AppState, activity: ComponentActivity, onLanguage: (String) -> Un
                     TextButton(onClick = {
                         askAge = false
                         state.confirmAdult()
-                        openMode(state, Mode.COUPLES) {}
+                        openMode(state, state.pendingAdult ?: Mode.COUPLES_18) {}
                     }) { Text(stringResource(R.string.age_yes)) }
                 },
                 dismissButton = { TextButton(onClick = { askAge = false }) { Text(stringResource(R.string.age_no)) } },

@@ -134,6 +134,25 @@ def home():
     top()
 
 
+def spin(name=None):
+    """Group turns start with the bottle. Spins it if it is waiting and returns who it landed on."""
+    top()
+    if not any("Spin the bottle" in t and "next" in t.lower() for t in texts()):
+        return None
+    tap("Spin", scroll=3, exact=True, wait=6.5)
+    top()
+    who = next((x.split(",")[0] for x in texts() if x.endswith("your turn")), "?")
+    if name:
+        shot(name)
+    return who
+
+
+def started_activity(since_marker):
+    log = adb("logcat", "-d", "-s", "ActivityTaskManager:I")
+    tail = log.split(since_marker)[-1] if since_marker in log else log
+    return [l for l in tail.splitlines() if "START u0" in l]
+
+
 def main():
     screen_size()
     adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
@@ -143,12 +162,16 @@ def main():
 
     # ---- home (light theme by default on the emulator) ----
     expect("home opens", ["CrazyCircle", "Quick play", "Pick a game mode"], "01_home_light")
+    step("no points on home", not any("points" in t.lower() for t in texts()))
     expect("today's challenge on home", ["Today's challenge"], scroll=3)
     top()
 
-    # ---- quick play: truth, favourite, timer, complete ----
+    # ---- quick play: the bottle picks first, then truth, favourite, timer, complete ----
     tap("Quick play", scroll=0)
-    expect("game table", ["Truth", "Dare", "Mystery", "Rapid Fire"], "02_game")
+    expect("group turn starts with the bottle", ["Who's next? Spin the bottle", "Spin"], "02a_bottle_first")
+    who = spin("02b_bottle_landed")
+    step("bottle lands on a player", who not in (None, "?"), f"who={who}")
+    expect("game table after spin", ["your turn", "Truth", "Dare", "Mystery", "Rapid Fire"], "02_game")
     tap("Truth", scroll=0, exact=True)
     expect("truth card shown", ["Completed", "Skip", "TRUTH"], "03_truth")
     tap("Save to favourites", scroll=2)
@@ -157,19 +180,21 @@ def main():
     tap("Stop", scroll=0, exact=True)
     tap("Completed", scroll=2, exact=True)
     top()
-    expect("turn passes after complete", ["your turn", "Pick your next challenge"])
+    expect("next turn needs the bottle again", ["Who's next? Spin the bottle"])
+    nxt = spin()
+    step("bottle never picks the same player twice in a row", nxt not in (None, "?", who), f"{who} -> {nxt}")
 
     tap("Dare", scroll=0, exact=True)
     expect("dare card", ["Completed", "DARE"], "04_dare", scroll=1)
     tap("Skip", scroll=2, exact=True)
-    top()
+    spin()
 
     tap("Mystery", scroll=0, exact=True)
     expect("mystery card hidden", ["Tap to reveal"], "05_mystery_hidden", scroll=1)
     tap("Tap to reveal", scroll=1)
     expect("mystery revealed", ["Completed"], scroll=1)
     tap("Completed", scroll=2, exact=True)
-    top()
+    spin()
 
     # ---- share sheet opens and comes back ----
     tap("Truth", scroll=0, exact=True)
@@ -181,9 +206,9 @@ def main():
         launch()
     expect("back in game after sharing", ["Completed"], scroll=2)
     tap("Completed", scroll=2, exact=True)
-    top()
+    spin()
 
-    # ---- rapid fire ----
+    # ---- rapid fire (no scoring, just a count) ----
     tap("Rapid Fire", scroll=0, exact=True)
     tap("Start round", scroll=1)
     for _ in range(3):
@@ -193,6 +218,7 @@ def main():
 
     # ---- tools ----
     def tool(label, action, wait, expect_texts, name):
+        spin()
         top()
         ok = tap(label, scroll=4)
         if not ok:
@@ -202,13 +228,10 @@ def main():
             tap(action, scroll=2, exact=True, wait=wait)
         expect(f"{label} works", expect_texts, name, scroll=3)
 
+    spin()
+    step("bottle is not a separate tool in a group game", not tap("Spin the bottle", scroll=4, exact=True, wait=0.5))
     tool("Spin the wheel", "Spin", 5.5, ["Completed"], "08_wheel")
     tap("Completed", scroll=2, exact=True)
-    back()
-    tool("Spin the bottle", "Spin", 6.5, ["The bottle picked"], "09_bottle")
-    tap("Truth", scroll=2, exact=True)
-    expect("bottle gives a card", ["Completed"], scroll=3)
-    tap("Completed", scroll=3, exact=True)
     back()
     tool("Mystery box", "mystery box", 4.0, ["Completed"], "10_box")
     tap("Completed", scroll=3, exact=True)
@@ -224,7 +247,7 @@ def main():
 
     # ---- save and resume ----
     tap("Play", scroll=0, exact=True)
-    top()
+    spin()
     tap("Dare", scroll=0, exact=True, wait=2.5)
     adb("shell", "am", "force-stop", PKG)
     launch()
@@ -241,58 +264,88 @@ def main():
         tap("Save and exit", scroll=1)
 
     leave_and_save()
-    expect("mode picker with saved games", ["Saved games", "Classic", "Kids", "Hostel", "Office", "Travel"], "15_modes")
+    shot("15_modes")
+    seen_all = set()
+    for _ in range(8):
+        seen_all |= set(texts())
+        swipe_up()
+    shot("15b_modes")
+    decks = ["Classic", "Kids", "Family", "Teens", "Friends", "Friends Funny", "Friends 18+", "Best Friends", "College",
+             "Hostel", "Couples Romantic", "Couples 18+", "Party", "Crazy", "Office", "Travel"]
+    missing = [d for d in decks if d not in seen_all]
+    step("all 16 decks listed, plus Saved games", not missing and "Saved games" in seen_all, f"missing={missing}")
+    top()
 
-    # ---- modes: kids, couples (age gate), custom ----
+    # ---- decks: kids, couples 18+ (age gate + consent note), friends 18+, couples romantic, custom ----
     tap("Kids", scroll=2, exact=True)
     expect("setup screen", ["Who's playing?", "Turn order", "Start game"], "16_setup", scroll=3)
     tap("Challenging", scroll=3, exact=True)
     tap("Start game", scroll=3)
+    spin()
     tap("Truth", scroll=1, exact=True)
     expect("kids game card", ["Completed"], scroll=2)
     leave_and_save()
-    tap("Couples 18+", scroll=4)
-    expect("age check", ["Adults only"], "17_age")
+    tap("Couples 18+", scroll=5, exact=True)
+    expect("age check", ["Adults only", "never explicit"], "17_age")
     tap("Yes, I'm 18+", scroll=0)
+    expect("couples 18+ setup with consent note", ["Couples 18+", "Anyone can say no"], "17b_consent", scroll=4)
     tap("Start game", scroll=4)
+    spin()
     tap("Dare", scroll=1, exact=True)
-    expect("couples card", ["Completed"], "18_couples", scroll=2)
+    expect("couples 18+ card", ["Completed"], "18_couples", scroll=2)
     leave_and_save()
-    tap("Custom", scroll=5, exact=True)
+    tap("Friends 18+", scroll=5, exact=True)
+    expect("friends 18+ opens without asking again", ["Friends 18+", "Start game"], scroll=4)
     tap("Start game", scroll=4)
+    spin()
+    tap("Truth", scroll=1, exact=True)
+    expect("friends 18+ card", ["Completed"], "18b_friends18", scroll=2)
+    leave_and_save()
+    tap("Couples Romantic", scroll=5, exact=True)
+    tap("Start game", scroll=4)
+    spin()
+    tap("Truth", scroll=1, exact=True)
+    expect("couples romantic card", ["Completed"], "18c_romantic", scroll=2)
+    leave_and_save()
+    tap("Best Friends", scroll=5, exact=True)
+    tap("Start game", scroll=4)
+    spin()
+    tap("Dare", scroll=1, exact=True)
+    expect("best friends card", ["Completed"], "18d_bestfriends", scroll=2)
+    leave_and_save()
+    tap("Custom", scroll=6, exact=True)
+    tap("Start game", scroll=4)
+    spin()
     tap("Truth", scroll=1, exact=True, wait=0.2)
     expect("custom mode asks for challenges first", ["Add a few of your own"])
     leave_and_save()
 
-    # ---- multiplayer: 3 players, random but fair order, 3 rounds, winner ----
-    tap("Party", scroll=4, exact=True)
+    # ---- group play: 3 players, the bottle picks fairly, no scores or winner ----
+    tap("Party", scroll=6, exact=True)
     tap("Group (2-30)", scroll=1)
     tap("Add player", scroll=4)
     tap("Player 3", scroll=2)
     adb("shell", "input", "text", "Amma")
     back()
-    tap("Random, but fair", scroll=3)
-    tap("3 rounds", scroll=3)
     tap("Start game", scroll=4)
-    expect("group game starts", ["your turn", "Amma"], "32_group_game")
+    expect("group game starts with the bottle", ["Who's next? Spin the bottle", "Amma"], "32_group_game")
     order = []
     for t in range(9):
-        top()
-        who = next((x.split(",")[0] for x in texts() if x.endswith("your turn")), "?")
+        who = spin("32b_spin" if t == 0 else None) or "?"
         order.append(who)
         tap("Truth", scroll=1, exact=True)
         tap("Completed", scroll=3, exact=True)
     rounds = [order[i:i + 3] for i in range(0, 9, 3)]
     no_repeat = all(a != b for a, b in zip(order, order[1:]))
-    once_each = all(len(set(r)) == 3 for r in rounds)
-    step("fair turns: nobody twice in a row, everyone once per round", no_repeat and once_each, f"order={order}")
-    expect("winner screen after 3 rounds", ["Final scores", "Play again, same players"], "33_winner", scroll=1)
+    once_each = all(len(set(r)) == 3 and "?" not in r for r in rounds)
+    step("fair bottle: nobody twice in a row, everyone once per round", no_repeat and once_each, f"order={order}")
+    top()
     seen = texts()
-    step("winner or tie announced", any(("wins!" in t) or ("tie" in t) for t in seen), f"visible={seen[:6]}")
-    tap("Play again, same players", scroll=3)
-    expect("rematch starts at zero", ["your turn", "Round 1 of 3"])
-    tap("Scoreboard", scroll=0)
-    expect("scoreboard lists players", ["Players and scores", "Amma", "Player 1"], "34_scoreboard")
+    step("no scores, points or winner anywhere", not any(w in t.lower() for t in seen for w in ("pts", "points", "wins", "winner", "score")),
+         f"visible={seen[:10]}")
+    expect("game keeps going after 3 rounds", ["Round 4", "Who's next? Spin the bottle"])
+    tap("Players", scroll=0, exact=True)
+    expect("players screen", ["Players", "3 at the table", "Amma", "Player 1"], "34_players")
     tap("Edit name Amma", scroll=2)
     tap("Amma", scroll=0, exact=True, wait=0.8)
     adb("shell", "input", "keyevent", "123")  # cursor to the end
@@ -308,32 +361,33 @@ def main():
     expect("edited players", ["Ammu", "Ravi"], "35_players_edited", scroll=2)
     ok = not any(t == "Player 2" for t in texts())
     step("removed player is gone", ok)
-    back()
+    tap("Back to the game", scroll=4)
     leave_and_save()
     tap("Party, 3 players", scroll=2)
-    expect("resumed saved group game", ["your turn", "Ammu"], "36_resumed_group")
-    tap("Scoreboard", scroll=0)
-    tap("Finish and see the winner", scroll=4)
-    expect("winner screen", ["Final scores"], scroll=1)
-    tap("Close", scroll=4, exact=True)
-
-    # ---- solo ----
+    expect("resumed saved group game", ["Ammu"], "36_resumed_group")
+    top()
+    tap("End game", scroll=0)
+    tap("End without saving", scroll=1)
+    expect("ending goes home", ["Quick play"])
     tap("Play", scroll=0, exact=True)
+    step("ended game is not saved", not any("Party, 3 players" in t for t in texts()))
+
+    # ---- solo: no bottle, no score ----
+    top()
     tap("Classic", scroll=3, exact=True)
     tap("Just me", scroll=1)
     tap("Your name", scroll=1)
     adb("shell", "input", "text", "Dinesh")
     back()
     tap("Start game", scroll=4)
-    expect("solo game", ["Dinesh, your turn"], "37_solo")
+    expect("solo game skips the bottle", ["Dinesh, your turn"], "37_solo")
     for _ in range(2):
         tap("Dare", scroll=1, exact=True)
         tap("Completed", scroll=3, exact=True)
         top()
     tap("End game", scroll=0)
-    tap("Finish and see my score", scroll=1)
-    expect("solo score screen", ["You scored", "30 points"], "38_solo_result", scroll=1)
-    tap("Close", scroll=4, exact=True)
+    tap("End without saving", scroll=1)
+    expect("solo ends without a score screen", ["Quick play"], "38_solo_end")
 
     # ---- settings: my challenges ----
     tap("Settings", scroll=0, exact=True)
@@ -346,14 +400,15 @@ def main():
     back()
     tap("Play", scroll=0, exact=True)
     tap("Custom, 2 players", scroll=3)
-    top()
+    spin()
     tap("Truth", scroll=1, exact=True)
     expect("custom card plays", ["Sing like a crow"], scroll=1)
     tap("Completed", scroll=2, exact=True)
 
     # ---- rewards ----
     tap("Rewards", scroll=0, exact=True)
-    expect("rewards", ["points", "Current streak", "Achievements", "First card"], "20_rewards", scroll=2)
+    expect("rewards", ["badges", "Current streak", "Achievements", "First card"], "20_rewards", scroll=2)
+    step("no points on rewards", not any("points" in t.lower() for t in texts()))
     tap("Favourites", scroll=2, exact=True)
     expect("favourite listed", ["Play this card"], scroll=2)
     tap("History", scroll=2, exact=True)
@@ -419,14 +474,23 @@ def main():
 
     # ---- refer and explore open something and come back ----
     tap("Settings", scroll=0, exact=True)
+    adb("logcat", "-c")
     tap("Refer a friend", scroll=4)
     time.sleep(2)
     shot("30_refer")
+    starts = started_activity("")
+    step("refer opens the share sheet", any("SEND" in l or "CHOOSER" in l or "Resolver" in l or "Chooser" in l for l in starts),
+         "; ".join(starts[-3:]))
     back()
     launch()
+    adb("logcat", "-c")
     tap("Explore more apps", scroll=4)
     time.sleep(2)
     shot("31_explore")
+    starts = started_activity("")
+    store_hit = any(("market:" in l) or ("play.google.com" in l) or ("VIEW" in l) for l in starts)
+    toast = any("store" in t.lower() for t in texts())
+    step("explore opens our Play developer page (or says no store)", store_hit or toast, "; ".join(starts[-3:]))
     back()
     launch()
     expect("app still alive after leaving", ["Settings"])

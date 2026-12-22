@@ -2,7 +2,7 @@ package com.crazycircle.truthordare.data
 
 import kotlin.random.Random
 
-/** Streak, points, achievements and the saved game. Pure Kotlin so it is unit-tested. */
+/** Streak, achievements and the saved game. Pure Kotlin so it is unit-tested. */
 
 data class Streak(val lastDay: Long = -1, val current: Int = 0, val best: Int = 0) {
     /** Call when the player finishes something today. */
@@ -14,18 +14,6 @@ data class Streak(val lastDay: Long = -1, val current: Int = 0, val best: Int = 
 
     /** What to show today: a streak breaks once a whole day passes without play. */
     fun shown(today: Long): Int = if (lastDay >= today - 1) current else 0
-}
-
-object Points {
-    fun forCard(kind: String): Int = when (kind) {
-        "truth" -> 10
-        "dare" -> 15
-        "funny" -> 15
-        "mini" -> 20
-        "daily" -> 25
-        "custom" -> 10
-        else -> 5
-    }
 }
 
 /** Stat counters stored in prefs. */
@@ -89,27 +77,25 @@ data class Card(
 
 data class CustomChallenge(val id: Long, val kind: String, val text: String)
 
-/** One person at the table. Ids stay stable when names change or others leave. */
-data class Player(
-    val id: Int,
-    val name: String,
-    val score: Int = 0,
-    val done: Int = 0,
-    val skipped: Int = 0,
-    val turns: Int = 0,
-)
+/** One person at the table. Ids stay stable when names change or others leave. No scores: this is a party game. */
+data class Player(val id: Int, val name: String, val turns: Int = 0)
 
+/**
+ * BOTTLE: the bottle is spun every turn and lands on someone fair. IN_ORDER: around the circle.
+ * Ids are kept from v1 ("random" was the old shuffle) so saved games load.
+ */
 enum class TurnOrder(val id: String) {
-    IN_ORDER("order"), RANDOM("random");
+    BOTTLE("random"), IN_ORDER("order");
 
     companion object {
-        fun of(id: String?): TurnOrder = entries.firstOrNull { it.id == id } ?: IN_ORDER
+        fun of(id: String?): TurnOrder = entries.firstOrNull { it.id == id } ?: BOTTLE
     }
 }
 
 /**
- * A game on one phone for 1 to 30 players. Pure Kotlin: turn picking, scores and winners are unit-tested.
+ * A game on one phone for 1 to 30 players. Pure Kotlin so turn picking is unit-tested.
  * Fairness: every player gets exactly one turn per round, and nobody gets two turns in a row.
+ * With the bottle, each turn starts unspun; the bottle animation lands on [current], which was picked fairly.
  */
 data class Session(
     val id: Long = 0,
@@ -117,16 +103,15 @@ data class Session(
     val level: Level,
     val players: List<Player>,
     val current: Int = players.firstOrNull()?.id ?: 0,
-    val order: TurnOrder = TurnOrder.IN_ORDER,
+    val order: TurnOrder = TurnOrder.BOTTLE,
     val round: Int = 1,
     val playedThisRound: List<Int> = emptyList(),
-    val roundLimit: Int = 0,
     val direction: Int = 1,
     val passes: Int = 0,
     val card: Card? = null,
     val revealed: Boolean = true,
     val seen: List<Int> = emptyList(),
-    val finished: Boolean = false,
+    val spun: Boolean = false,
     val updated: Long = 0,
 ) {
     val solo: Boolean get() = players.size <= 1
@@ -136,58 +121,35 @@ data class Session(
     val currentPlayer: String get() = currentPlayerObj?.name ?: ""
     val currentIndex: Int get() = players.indexOfFirst { it.id == current }.coerceAtLeast(0)
 
-    /** Players by score (ties: more done, then fewer skipped, then seat order). */
-    fun ranking(): List<Player> = players.withIndex().sortedWith(
-        compareByDescending<IndexedValue<Player>> { it.value.score }
-            .thenByDescending { it.value.done }
-            .thenBy { it.value.skipped }
-            .thenBy { it.index }
-    ).map { it.value }
-
-    fun winners(): List<Player> {
-        val top = players.maxOfOrNull { it.score } ?: return emptyList()
-        return players.filter { it.score == top }
-    }
-
-    fun leader(): Player? = winners().takeIf { it.size == 1 && it[0].score > 0 }?.first()
+    /** True when the group still has to spin the bottle before this turn's card. */
+    val needsSpin: Boolean get() = order == TurnOrder.BOTTLE && !solo && !spun && card == null
 
     fun withCard(c: Card, hidden: Boolean): Session {
         val s = if (c.index >= 0) (seen + c.index).takeLast(MAX_SEEN) else seen
-        return copy(card = c, revealed = !hidden, seen = s)
+        return copy(card = c, revealed = !hidden, seen = s, spun = true)
     }
 
-    /** Records the current player's result for this turn. */
-    fun score(points: Int, done: Boolean): Session = copy(players = players.map {
-        if (it.id != current) it else it.copy(
-            score = it.score + if (done) points else 0,
-            done = it.done + if (done) 1 else 0,
-            skipped = it.skipped + if (done) 0 else 1,
-            turns = it.turns + 1,
-        )
-    })
+    fun afterSpin(): Session = copy(spun = true)
 
-    fun addPoints(playerId: Int, points: Int): Session =
-        copy(players = players.map { if (it.id == playerId) it.copy(score = it.score + points) else it })
-
-    /** Moves to the next player. Ends the game when the round limit is passed. */
+    /** Ends the current player's turn and picks who goes next. */
     fun advance(rnd: Random): Session {
         val all = this.ids
         if (all.isEmpty()) return this
-        var played = (playedThisRound + current).distinct().filter { it in all }
+        val me = current
+        val counted = players.map { if (it.id == me) it.copy(turns = it.turns + 1) else it }
+        var played = (playedThisRound + me).distinct().filter { it in all }
         var r = round
         if (all.all { it in played }) {
             r += 1
             played = emptyList()
-        }
-        if (roundLimit in 1 until r) {
-            return copy(round = roundLimit, playedThisRound = all, finished = true, card = null, revealed = true)
         }
         val next = when {
             all.size == 1 -> all[0]
             order == TurnOrder.IN_ORDER -> all[Math.floorMod(currentIndex + direction, all.size)]
             else -> pickFair(rnd, played)
         }
-        return copy(current = next, round = r, playedThisRound = played, card = null, revealed = true)
+        return copy(players = counted, current = next, round = r, playedThisRound = played, card = null,
+            revealed = true, spun = false)
     }
 
     /** Someone who has not played this round and is not the current player. */
@@ -216,26 +178,20 @@ data class Session(
         val rest = players.filter { it.id != id }
         val nextCurrent = if (current == id) rest[idx % rest.size].id else current
         return copy(players = rest, current = nextCurrent, playedThisRound = playedThisRound.filter { it != id },
-            card = if (current == id) null else card)
+            card = if (current == id) null else card, spun = if (current == id) false else spun)
     }
-
-    /** Same players and settings, scores back to zero. */
-    fun rematch(newId: Long, rnd: Random): Session = start(newId, mode, level, players.map { it.name }, order, roundLimit, rnd)
 
     companion object {
         const val MAX_SEEN = 3000
         const val MAX_PLAYERS = 30
         const val MAX_NAME = 20
 
-        fun start(
-            id: Long, mode: Mode, level: Level, names: List<String>, order: TurnOrder, roundLimit: Int, rnd: Random,
-        ): Session {
+        fun start(id: Long, mode: Mode, level: Level, names: List<String>, order: TurnOrder, rnd: Random): Session {
             val players = names.map { it.trim() }.filter { it.isNotEmpty() }.take(MAX_PLAYERS)
                 .mapIndexed { i, n -> Player(i + 1, n.take(MAX_NAME)) }
-            val first = if (order == TurnOrder.RANDOM && players.size > 1) players[rnd.nextInt(players.size)].id
+            val first = if (order == TurnOrder.BOTTLE && players.size > 1) players[rnd.nextInt(players.size)].id
             else players.firstOrNull()?.id ?: 0
-            return Session(id = id, mode = mode, level = level, players = players, current = first, order = order,
-                roundLimit = roundLimit)
+            return Session(id = id, mode = mode, level = level, players = players, current = first, order = order)
         }
     }
 }

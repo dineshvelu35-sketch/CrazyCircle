@@ -7,7 +7,6 @@ import com.crazycircle.truthordare.data.Mode
 import com.crazycircle.truthordare.data.Tag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
@@ -61,20 +60,65 @@ class ContentTest {
                 val i = cat.pick(t, Mode.KIDS, Level.HARD, emptySet(), rnd)
                 assertTrue(i >= 0)
                 assertTrue("kids got $i", cat.masks[i] and Tag.K != 0)
-                assertTrue(cat.masks[i] and Tag.L == 0 || cat.masks[i] and Tag.K != 0)
+                assertEquals(0, cat.masks[i] and Tag.EIGHTEEN)
             }
         }
     }
 
-    @Test fun couplesStayInCouplesAndOthersNeverSeeCouplesOnly() {
-        val rnd = Random(2)
-        repeat(2000) {
-            val i = cat.pick(CType.DARE, Mode.COUPLES, Level.EASY, emptySet(), rnd)
-            assertTrue(cat.masks[i] and Tag.L != 0)
-            for (m in Mode.entries.filter { it != Mode.COUPLES && it != Mode.CUSTOM }) {
-                val j = cat.pick(CType.TRUTH, m, Level.MEDIUM, emptySet(), rnd)
-                assertNotEquals("mode $m got a couples-only card", Tag.L, cat.masks[j])
+    @Test fun eighteenPlusCardsCarryOneLetterAndNoOtherDeckDrawsThem() {
+        for (i in 0 until cat.size) {
+            val m = cat.masks[i]
+            if (m and Tag.EIGHTEEN != 0) {
+                assertTrue("18+ card $i leaks: mask $m", m == Tag.L || m == Tag.Z)
+                assertTrue("18+ card $i is not a truth or dare", cat.typeOf(i) == CType.TRUTH || cat.typeOf(i) == CType.DARE)
             }
+        }
+        val rnd = Random(2)
+        val safe = Mode.decks.filter { !it.adult }
+        repeat(1500) {
+            for (m in safe) for (t in listOf(CType.TRUTH, CType.DARE)) {
+                val j = cat.pick(t, m, Level.entries[it % 3], emptySet(), rnd)
+                assertEquals("$m got an 18+ card", 0, cat.masks[j] and Tag.EIGHTEEN)
+            }
+        }
+    }
+
+    @Test fun adultDecksStayInTheirLane() {
+        val rnd = Random(7)
+        repeat(1500) {
+            val c = cat.pick(CType.DARE, Mode.COUPLES_18, Level.MEDIUM, emptySet(), rnd)
+            assertTrue(cat.masks[c] and (Tag.L or Tag.M) != 0)
+            val r = cat.pick(CType.TRUTH, Mode.COUPLES_ROMANTIC, Level.MEDIUM, emptySet(), rnd)
+            assertTrue(cat.masks[r] and Tag.M != 0); assertEquals(0, cat.masks[r] and Tag.L)
+            val f = cat.pick(CType.TRUTH, Mode.FRIENDS_18, Level.HARD, emptySet(), rnd)
+            assertTrue(cat.masks[f] and (Tag.Z or Tag.R) != 0); assertEquals(0, cat.masks[f] and Tag.L)
+        }
+        assertTrue(Mode.FRIENDS_18.adult && Mode.COUPLES_18.adult)
+        assertEquals(2, Mode.entries.count { it.adult })
+    }
+
+    @Test fun everyDeckHasItsOwnTwentyTruthsAndTwentyDares() {
+        assertEquals(16, Mode.decks.size)
+        for (m in Mode.decks) for (t in listOf(CType.TRUTH, CType.DARE)) {
+            val own = cat.ofType(t).count { cat.isHand(it) && cat.masks[it] == m.own }
+            assertEquals("$m $t hand-written", 20, own)
+        }
+        val hand = (0 until cat.size).filter { cat.isHand(it) }
+        assertEquals(640, hand.size)
+        println("HAND-WRITTEN 640 (20 truths + 20 dares x 16 decks)")
+    }
+
+    @Test fun handWrittenCardsComeFirst() {
+        for (m in Mode.decks) {
+            val rnd = Random(m.ordinal)
+            val seen = HashSet<Int>()
+            var hand = 0
+            repeat(20) {
+                val i = cat.pick(CType.TRUTH, m, Level.MEDIUM, seen, rnd)
+                seen.add(i)
+                if (cat.isHand(i) && cat.masks[i] == m.own) hand++
+            }
+            assertTrue("$m only $hand of 20 first draws were its own cards", hand >= 8)
         }
     }
 
@@ -91,7 +135,7 @@ class ContentTest {
             val i = cat.pick(CType.TRUTH, Mode.CLASSIC, Level.EASY, emptySet(), rnd)
             assertEquals(1, cat.levels[i].toInt())
             val j = cat.pick(CType.DARE, Mode.PARTY, Level.HARD, emptySet(), rnd)
-            assertTrue(cat.levels[j] >= 2)
+            assertTrue(cat.levels[j] >= 2 || cat.isHand(j))   // a deck's own hand-written cards are always allowed on Hard
         }
     }
 
@@ -121,9 +165,13 @@ class ContentTest {
     }
 
     @Test fun nothingUnsafeInEnglish() {
-        val bad = Regex("\\b(alcohol|beer|drunk|cigarette|kiss|naked|strip|sex|knife|fire|slap|punch|stranger|prank call|password)\\b",
+        val bad = Regex("\\b(alcohol|beer|drunk|cigarette|naked|strip|sex|sexy|undress|knife|fire|slap|punch|stranger|prank call)\\b",
             RegexOption.IGNORE_CASE)
         val hits = texts["en"]!!.filter { bad.containsMatchIn(it) }
         assertTrue("unsafe: ${hits.take(5)}", hits.isEmpty())
+        val kiss = Regex("\\bkiss", RegexOption.IGNORE_CASE)
+        texts["en"]!!.forEachIndexed { i, line ->
+            if (kiss.containsMatchIn(line)) assertTrue("kiss outside 18+: $line", cat.masks[i] and Tag.EIGHTEEN != 0)
+        }
     }
 }

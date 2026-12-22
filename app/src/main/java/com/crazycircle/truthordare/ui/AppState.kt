@@ -16,7 +16,6 @@ import com.crazycircle.truthordare.data.CustomChallenge
 import com.crazycircle.truthordare.data.HistoryEntry
 import com.crazycircle.truthordare.data.Level
 import com.crazycircle.truthordare.data.Mode
-import com.crazycircle.truthordare.data.Points
 import com.crazycircle.truthordare.data.Session
 import com.crazycircle.truthordare.data.Stat
 import com.crazycircle.truthordare.data.Store
@@ -27,7 +26,7 @@ import com.crazycircle.truthordare.util.Sfx
 import kotlin.random.Random
 
 enum class Tab { HOME, PLAY, REWARDS, SETTINGS }
-enum class Tool { NONE, WHEEL, BOTTLE, BOX, RAPID, WILD, MINI, SCORES }
+enum class Tool { NONE, WHEEL, BOTTLE, BOX, RAPID, WILD, MINI, PLAYERS }
 
 /** Everything the screens read, as Compose state, plus the actions that change it. */
 class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo, val fx: Feedback) {
@@ -53,8 +52,9 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     var timerSeconds by mutableIntStateOf(store.timerSeconds)
     var defaultLevel by mutableStateOf(Level.of(store.defaultLevel))
     var adultOk by mutableStateOf(store.adultOk)
+    /** The 18+ deck someone tapped before confirming their age. */
+    var pendingAdult by mutableStateOf<Mode?>(null)
 
-    var points by mutableIntStateOf(store.points)
     var streak by mutableStateOf(store.streak)
     var dailyDoneDay by mutableStateOf(store.dailyDoneDay)
     var stats by mutableStateOf(store.stats())
@@ -64,8 +64,6 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     var customs by mutableStateOf(store.customs)
     var saved by mutableStateOf(store.sessions)
     var session by mutableStateOf(saved.firstOrNull { it.id == store.currentSessionId })
-    /** Set when a solo game ends with a new best score, for the results screen. */
-    var newBest by mutableStateOf(false)
 
     /** A card shown outside a game (daily surprise, favourites, wheel results without a game). */
     var looseCard by mutableStateOf<Card?>(null)
@@ -129,23 +127,21 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     fun defaultNames(): List<String> =
         listOf(ctx.getString(R.string.player_default, 1), ctx.getString(R.string.player_default, 2))
 
-    fun startGame(mode: Mode, level: Level, players: List<String>, order: TurnOrder, rounds: Int) {
+    fun startGame(mode: Mode, level: Level, players: List<String>, order: TurnOrder) {
         val names = players.map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { defaultNames() }
         if (names.size > 1) store.players = names
         store.order = order.id
-        store.rounds = rounds
-        val s = Session.start(System.currentTimeMillis(), mode, level, names, order, rounds, rnd)
+        val s = Session.start(System.currentTimeMillis(), mode, level, names, order, rnd)
         saveSession(s)
         showSetup = false
         pickingMode = false
         tool = Tool.NONE
         tab = Tab.PLAY
-        newBest = false
         fx.play(Sfx.POP)
     }
 
     fun quickPlay() {
-        startGame(Mode.CLASSIC, defaultLevel, store.players.ifEmpty { defaultNames() }, TurnOrder.of(store.order), store.rounds)
+        startGame(Mode.CLASSIC, defaultLevel, store.players.ifEmpty { defaultNames() }, TurnOrder.of(store.order))
     }
 
     /** Leaves the game but keeps it in Saved games. */
@@ -173,40 +169,14 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         if (session?.id == id) { session = null; store.currentSessionId = -1 }
     }
 
-    fun finishGame() {
-        val s = session ?: return
-        saveSession(s.copy(finished = true, card = null, revealed = true))
-        onFinished(s)
-    }
-
-    private fun onFinished(s: Session) {
-        newBest = false
-        if (s.solo) {
-            val score = s.players.firstOrNull()?.score ?: 0
-            if (score > 0 && score > store.stat(Stat.SOLO_BEST)) {
-                newBest = true
-                store.setStat(Stat.SOLO_BEST, score)
-                stats = store.stats()
-            }
-        }
-        fx.play(Sfx.FANFARE)
-        fx.buzz(80)
-    }
-
-    /** Closes the results screen; a finished game is not kept in Saved games. */
-    fun leaveResults() {
+    /** Ends the game without saving it. No scores, no winner: everyone just had fun. */
+    fun endGame() {
         session?.let { deleteSaved(it.id) }
         session = null
         store.currentSessionId = -1
+        tool = Tool.NONE
         tab = Tab.HOME
-    }
-
-    fun rematch() {
-        val s = session ?: return
-        deleteSaved(s.id)
-        saveSession(s.rematch(System.currentTimeMillis(), rnd))
-        newBest = false
-        fx.play(Sfx.POP)
+        fx.play(Sfx.WHOOSH)
     }
 
     fun addPlayer(name: String) {
@@ -242,9 +212,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     }
 
     private fun advance(s: Session) {
-        val next = s.advance(rnd)
-        saveSession(next)
-        if (next.finished && !s.finished) onFinished(next)
+        saveSession(s.advance(rnd))
     }
 
     fun draw(kind: String, hidden: Boolean = false): Card? {
@@ -252,7 +220,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         val mode = s?.mode ?: Mode.CLASSIC
         val level = s?.level ?: defaultLevel
         val card = makeCard(kind, mode, level, s?.seen?.toHashSet() ?: emptySet()) ?: return null
-        if (s != null) saveSession(s.withCard(card, hidden || mode == Mode.MYSTERY)) else looseCard = card
+        if (s != null) saveSession(s.withCard(card, hidden)) else looseCard = card
         fx.play(Sfx.POP)
         fx.buzz(12)
         return card
@@ -271,7 +239,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         val c = catalog ?: return null
         val type = when (kind) {
             "truth" -> CType.TRUTH
-            "dare" -> if (mode == Mode.FUNNY && rnd.nextInt(100) < 60) CType.FUNNY else CType.DARE
+            "dare" -> if (mode == Mode.FRIENDS_FUNNY && rnd.nextInt(100) < 60) CType.FUNNY else CType.DARE
             "funny" -> CType.FUNNY
             "mini" -> CType.MINI
             else -> listOf(CType.TRUTH, CType.DARE, CType.FUNNY, CType.MINI)[rnd.nextInt(4)]
@@ -281,11 +249,23 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         return Card(c.typeOf(i).code, i)
     }
 
-    /** Bottle: lands on someone fair (not the current player, not anyone who already played this round). */
+    /**
+     * Where the bottle should stop. At the start of a bottle turn the next player was already picked fairly
+     * (one turn each per round, never twice in a row), so the bottle lands on them.
+     */
     fun fairBottleIndex(): Int {
         val s = session ?: return -1
+        if (s.needsSpin) return s.currentIndex
         val id = s.pickFair(rnd)
         return s.players.indexOfFirst { it.id == id }
+    }
+
+    /** Called when the turn's bottle spin stops. */
+    fun spinDone() {
+        val s = session ?: return
+        bump(Stat.BOTTLE)
+        saveSession(s.afterSpin())
+        checkAchievements()
     }
 
     fun setTurn(i: Int) {
@@ -295,12 +275,8 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
 
     fun rapidDone(count: Int) {
         setBest(Stat.RAPID_BEST, count)
-        if (count > 0) {
-            points += count * 5
-            store.points = points
-            markActive()
-        }
-        session?.let { advance(it.score(count * 5, count > 0)) }
+        if (count > 0) markActive()
+        session?.let { advance(it) }
     }
 
     fun reveal() {
@@ -313,8 +289,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         val card = s.card ?: return
         record(card, true)
         if (card.kind == "wild") applyWild(card.wild)
-        val now = session ?: s
-        advance(now.score(Points.forCard(card.kind), true))
+        advance(session ?: s)
     }
 
     fun skip(usePass: Boolean = false) {
@@ -325,7 +300,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
             return
         }
         record(card, false)
-        advance(s.score(0, false))
+        advance(s)
     }
 
     private fun applyWild(w: Int) {
@@ -358,8 +333,6 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
                 "funny" -> bump(Stat.FUNNIES)
                 "mini" -> bump(Stat.MINIS)
             }
-            points += Points.forCard(card.kind)
-            store.points = points
             markActive()
             fx.play(Sfx.DING)
             fx.buzz(25)
@@ -410,8 +383,6 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         }
         bump(Stat.DAILY)
         bump(Stat.COMPLETED)
-        points += Points.forCard("daily")
-        store.points = points
         markActive()
         fx.play(Sfx.DING)
         fx.buzz(25)
@@ -455,7 +426,7 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
 
     fun resetProgress() {
         store.resetProgress()
-        points = 0; streak = Streak(); dailyDoneDay = -1; stats = store.stats(); unlocked = emptySet()
+        streak = Streak(); dailyDoneDay = -1; stats = store.stats(); unlocked = emptySet()
         favourites = emptyList(); history = emptyList()
     }
 
@@ -511,19 +482,27 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         }
 
         fun modeName(m: Mode): Int = when (m) {
-            Mode.CLASSIC -> R.string.mode_classic; Mode.FUNNY -> R.string.mode_funny; Mode.KIDS -> R.string.mode_kids
-            Mode.FAMILY -> R.string.mode_family; Mode.TEEN -> R.string.mode_teen; Mode.COLLEGE -> R.string.mode_college
-            Mode.HOSTEL -> R.string.mode_hostel; Mode.FRIENDS -> R.string.mode_friends; Mode.COUPLES -> R.string.mode_couples
-            Mode.PARTY -> R.string.mode_party; Mode.CRAZY -> R.string.mode_crazy; Mode.OFFICE -> R.string.mode_office
-            Mode.MYSTERY -> R.string.mode_mystery; Mode.TRAVEL -> R.string.mode_travel; Mode.CUSTOM -> R.string.mode_custom
+            Mode.CLASSIC -> R.string.mode_classic; Mode.KIDS -> R.string.mode_kids
+            Mode.FAMILY -> R.string.mode_family; Mode.TEENS -> R.string.mode_teen
+            Mode.FRIENDS -> R.string.mode_friends; Mode.FRIENDS_FUNNY -> R.string.mode_funny
+            Mode.FRIENDS_18 -> R.string.mode_friends18; Mode.BEST_FRIENDS -> R.string.mode_bestfriends
+            Mode.COLLEGE -> R.string.mode_college; Mode.HOSTEL -> R.string.mode_hostel
+            Mode.COUPLES_ROMANTIC -> R.string.mode_couples; Mode.COUPLES_18 -> R.string.mode_couples18
+            Mode.PARTY -> R.string.mode_party; Mode.CRAZY -> R.string.mode_crazy
+            Mode.OFFICE -> R.string.mode_office; Mode.TRAVEL -> R.string.mode_travel
+            Mode.CUSTOM -> R.string.mode_custom
         }
 
         fun modeDesc(m: Mode): Int = when (m) {
-            Mode.CLASSIC -> R.string.desc_classic; Mode.FUNNY -> R.string.desc_funny; Mode.KIDS -> R.string.desc_kids
-            Mode.FAMILY -> R.string.desc_family; Mode.TEEN -> R.string.desc_teen; Mode.COLLEGE -> R.string.desc_college
-            Mode.HOSTEL -> R.string.desc_hostel; Mode.FRIENDS -> R.string.desc_friends; Mode.COUPLES -> R.string.desc_couples
-            Mode.PARTY -> R.string.desc_party; Mode.CRAZY -> R.string.desc_crazy; Mode.OFFICE -> R.string.desc_office
-            Mode.MYSTERY -> R.string.desc_mystery; Mode.TRAVEL -> R.string.desc_travel; Mode.CUSTOM -> R.string.desc_custom
+            Mode.CLASSIC -> R.string.desc_classic; Mode.KIDS -> R.string.desc_kids
+            Mode.FAMILY -> R.string.desc_family; Mode.TEENS -> R.string.desc_teen
+            Mode.FRIENDS -> R.string.desc_friends; Mode.FRIENDS_FUNNY -> R.string.desc_funny
+            Mode.FRIENDS_18 -> R.string.desc_friends18; Mode.BEST_FRIENDS -> R.string.desc_bestfriends
+            Mode.COLLEGE -> R.string.desc_college; Mode.HOSTEL -> R.string.desc_hostel
+            Mode.COUPLES_ROMANTIC -> R.string.desc_couples; Mode.COUPLES_18 -> R.string.desc_couples18
+            Mode.PARTY -> R.string.desc_party; Mode.CRAZY -> R.string.desc_crazy
+            Mode.OFFICE -> R.string.desc_office; Mode.TRAVEL -> R.string.desc_travel
+            Mode.CUSTOM -> R.string.desc_custom
         }
 
         fun levelName(l: Level): Int = when (l) {

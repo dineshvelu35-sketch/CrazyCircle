@@ -233,6 +233,39 @@ fun BottleTool(state: AppState) {
     val fallback = (1..4).map { stringResource(R.string.player_default, it) }
     val players = s?.players?.map { it.name } ?: state.store.players.ifEmpty { fallback }
     val n = players.size
+    var picked by remember { mutableIntStateOf(-1) }
+    Text(stringResource(R.string.bottle_hint), color = p.muted, style = MaterialTheme.typography.bodyMedium)
+    Spacer(Modifier.height(10.dp))
+    BottleSpinner(state, players, onStart = { picked = -1 }) {
+        picked = it
+        state.bump(Stat.BOTTLE)
+        state.checkAchievements()
+    }
+    if (picked in 0 until n) {
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.bottle_points, players[picked]), style = MaterialTheme.typography.titleLarge, color = p.text)
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Tile(stringResource(R.string.type_truth), Ic.bubble, p.truth, Modifier.weight(1f)) {
+                state.setTurn(picked); state.draw("truth")
+            }
+            Tile(stringResource(R.string.type_dare), Ic.bolt, p.dare, Modifier.weight(1f)) {
+                state.setTurn(picked); state.draw("dare")
+            }
+        }
+    }
+    ResultArea(state)
+}
+
+/**
+ * The spinning bottle. Flick it or press Spin. It always stops on a fair player: during a game that is the
+ * player picked for this turn (one turn each per round, never twice in a row).
+ */
+@Composable
+fun BottleSpinner(state: AppState, players: List<String>, onStart: () -> Unit = {}, onLanded: (Int) -> Unit) {
+    val p = pal()
+    val s = state.session
+    val n = players.size
     val rot = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var spinning by remember { mutableStateOf(false) }
@@ -249,6 +282,7 @@ fun BottleTool(state: AppState) {
         if (spinning) return
         spinning = true
         picked = -1
+        onStart()
         state.fx.play(Sfx.WHOOSH)
         // Aim for a fair player: never the one whose turn just was, never someone who already played this round.
         val fair = if (s != null) state.fairBottleIndex() else -1
@@ -268,15 +302,14 @@ fun BottleTool(state: AppState) {
             spinning = false
             picked = bottlePlayer(rot.value, n)
             lastPicked = picked
-            state.bump(Stat.BOTTLE)
-            state.checkAchievements()
             state.fx.play(Sfx.DING)
             state.fx.buzz(40)
+            delay(900) // let everyone see who it points at
+            onLanded(picked)
         }
     }
 
-    Text(stringResource(R.string.bottle_hint), color = p.muted, style = MaterialTheme.typography.bodyMedium)
-    Spacer(Modifier.height(10.dp))
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
     Box(Modifier.size(320.dp)) {
         Canvas(
             Modifier.fillMaxSize()
@@ -351,21 +384,10 @@ fun BottleTool(state: AppState) {
         }
     }
     Spacer(Modifier.height(10.dp))
-    PrimaryButton(stringResource(R.string.spin), Modifier.fillMaxWidth(), Ic.bottle) { spin((800..3000).random().toFloat(), 1f) }
-    if (picked in 0 until n) {
-        Spacer(Modifier.height(14.dp))
-        Text(stringResource(R.string.bottle_points, players[picked]), style = MaterialTheme.typography.titleLarge, color = p.text)
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Tile(stringResource(R.string.type_truth), Ic.bubble, p.truth, Modifier.weight(1f)) {
-                state.setTurn(picked); state.draw("truth")
-            }
-            Tile(stringResource(R.string.type_dare), Ic.bolt, p.dare, Modifier.weight(1f)) {
-                state.setTurn(picked); state.draw("dare")
-            }
-        }
+    PrimaryButton(stringResource(R.string.spin), Modifier.fillMaxWidth(), Ic.bottle) {
+        spin((800..3000).random().toFloat(), 1f)
     }
-    ResultArea(state)
+    }
 }
 
 // ---------------- mystery box ----------------

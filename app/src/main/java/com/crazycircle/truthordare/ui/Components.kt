@@ -163,6 +163,7 @@ fun Tile(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     selected: Boolean = false,
+    badge: String? = null,
     onClick: () -> Unit,
 ) {
     val p = pal()
@@ -186,6 +187,14 @@ fun Tile(
             if (subtitle != null) {
                 Text(subtitle, color = p.onTile.copy(alpha = 0.72f), style = MaterialTheme.typography.labelMedium, maxLines = 2)
             }
+        }
+        if (badge != null) {
+            Spacer(Modifier.width(6.dp))
+            Text(
+                badge, color = p.onTile, style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).border(1.5.dp, p.onTile, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            )
         }
     }
 }

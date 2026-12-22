@@ -131,8 +131,8 @@ fun SettingsScreen(state: AppState, onLanguage: (String) -> Unit) {
                     act?.let {
                         Share.openStore(
                             it,
-                            "market://search?q=pub:" + Links.PUBLISHER,
-                            "https://play.google.com/store/search?q=pub:" + Links.PUBLISHER.replace(" ", "%20") + "&c=apps",
+                            Links.EXPLORE_MARKET,
+                            Links.EXPLORE_WEB,
                         )
                     }
                 }

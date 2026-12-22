@@ -1,6 +1,5 @@
 package com.crazycircle.truthordare.ui
 
-import android.app.Activity
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +32,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +41,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,18 +54,15 @@ import com.crazycircle.truthordare.data.Mode
 import com.crazycircle.truthordare.data.Player
 import com.crazycircle.truthordare.data.Session
 import com.crazycircle.truthordare.data.TurnOrder
-import com.crazycircle.truthordare.util.Links
 import com.crazycircle.truthordare.util.Sfx
-import com.crazycircle.truthordare.util.Share
 
 @Composable
 fun PlayScreen(state: AppState, askAge: () -> Unit) {
     val s = state.session
     when {
-        state.tool == Tool.SCORES && s != null -> ScoresScreen(state, s)
-        state.tool != Tool.NONE && state.tool != Tool.SCORES -> ToolScreen(state)
+        state.tool == Tool.PLAYERS && s != null -> PlayersScreen(state, s)
+        state.tool != Tool.NONE && state.tool != Tool.PLAYERS -> ToolScreen(state)
         state.showSetup -> SetupScreen(state, state.setupMode)
-        s != null && s.finished && !state.pickingMode -> ResultsScreen(state, s)
         s == null || state.pickingMode -> ModePicker(state, askAge)
         else -> GameScreen(state, s)
     }
@@ -108,10 +102,10 @@ fun ModePicker(state: AppState, askAge: () -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(
             stringResource(R.string.pick_mode),
-            onBack = if (state.session != null && !state.session!!.finished) ({ state.pickingMode = false }) else null,
+            onBack = if (state.session != null) ({ state.pickingMode = false }) else null,
         )
         Column(Modifier.padding(horizontal = 20.dp)) {
-            val saved = state.saved.filter { !it.finished }
+            val saved = state.saved
             if (saved.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.saved_games), Modifier.padding(top = 0.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.outline, RoundedCornerShape(20.dp))) {
@@ -122,12 +116,13 @@ fun ModePicker(state: AppState, askAge: () -> Unit) {
                 }
                 Spacer(Modifier.height(16.dp))
             }
-            Mode.entries.toList().chunked(2).forEach { row ->
+            (Mode.decks + Mode.CUSTOM).chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     row.forEach { m ->
                         Tile(
                             stringResource(AppState.modeName(m)), modeIcon(m), modeColor(m, p), Modifier.weight(1f),
                             subtitle = stringResource(AppState.modeDesc(m)),
+                            badge = if (m.adult) "18+" else null,
                         ) { openMode(state, m, askAge) }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -174,7 +169,6 @@ fun SetupScreen(state: AppState, mode: Mode) {
     var level by remember { mutableStateOf(if (mode == Mode.CRAZY && state.defaultLevel == Level.EASY) Level.HARD else state.defaultLevel) }
     var solo by remember { mutableStateOf(false) }
     var order by remember { mutableStateOf(TurnOrder.of(state.store.order)) }
-    var rounds by remember { mutableIntStateOf(state.store.rounds) }
     var soloName by remember { mutableStateOf("") }
     val saved = state.store.players
     val names = remember {
@@ -225,18 +219,13 @@ fun SetupScreen(state: AppState, mode: Mode) {
                     Text(stringResource(R.string.max_players), color = p.muted, style = MaterialTheme.typography.bodyMedium)
                 }
                 SectionTitle(stringResource(R.string.turn_order))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(stringResource(R.string.order_in), order == TurnOrder.IN_ORDER, Modifier.weight(1f)) { order = TurnOrder.IN_ORDER }
-                    Chip(stringResource(R.string.order_random), order == TurnOrder.RANDOM, Modifier.weight(1f)) { order = TurnOrder.RANDOM }
-                }
+                OrderChips(order) { order = it; state.fx.play(Sfx.TICK) }
                 Spacer(Modifier.height(6.dp))
                 Text(stringResource(R.string.order_hint), color = p.muted, style = MaterialTheme.typography.bodyMedium)
             }
-            SectionTitle(stringResource(R.string.rounds_title))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0, 3, 5, 10).forEach { n ->
-                    Chip(if (n == 0) stringResource(R.string.rounds_none) else stringResource(R.string.rounds_n, n), rounds == n, Modifier.weight(1f)) { rounds = n }
-                }
+            if (mode.adult) {
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(R.string.consent_note), color = p.muted, style = MaterialTheme.typography.bodyMedium)
             }
             SectionTitle(stringResource(R.string.level_title))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,10 +237,18 @@ fun SetupScreen(state: AppState, mode: Mode) {
             PrimaryButton(stringResource(R.string.start_game), Modifier.fillMaxWidth(), Ic.playTri) {
                 val final = if (solo) listOf(soloName.trim().ifEmpty { you })
                 else names.mapIndexed { i, n -> n.trim().ifEmpty { fallback.getOrElse(i) { "P${i + 1}" } } }
-                state.startGame(mode, level, final, order, rounds)
+                state.startGame(mode, level, final, order)
             }
             Spacer(Modifier.height(28.dp))
         }
+    }
+}
+
+@Composable
+fun OrderChips(order: TurnOrder, onPick: (TurnOrder) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chip(stringResource(R.string.order_bottle), order == TurnOrder.BOTTLE, Modifier.weight(1f)) { onPick(TurnOrder.BOTTLE) }
+        Chip(stringResource(R.string.order_in), order == TurnOrder.IN_ORDER, Modifier.weight(1f)) { onPick(TurnOrder.IN_ORDER) }
     }
 }
 
@@ -291,19 +288,31 @@ fun Avatar(seat: Int, name: String, size: Int = 40, ring: Boolean = false) {
 fun GameScreen(state: AppState, s: Session) {
     val p = pal()
     var leaving by remember { mutableStateOf(false) }
-    val roundText = if (s.roundLimit > 0) stringResource(R.string.round_of, s.round, s.roundLimit) else stringResource(R.string.round, s.round)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(
             stringResource(AppState.modeName(s.mode)),
-            roundText,
+            stringResource(R.string.round, s.round),
             trailing = {
-                RoundIconButton(Ic.trophy, stringResource(R.string.scoreboard), { state.tool = Tool.SCORES })
-                Spacer(Modifier.width(8.dp))
+                if (!s.solo) {
+                    RoundIconButton(Ic.friends, stringResource(R.string.players_title), { state.tool = Tool.PLAYERS })
+                    Spacer(Modifier.width(8.dp))
+                }
                 RoundIconButton(Ic.close, stringResource(R.string.end_game), { leaving = true })
             },
         )
         Column(Modifier.padding(horizontal = 20.dp)) {
-            TurnBanner(state, s)
+            if (s.needsSpin) {
+                // Every group turn starts with the bottle. It lands on the player picked fairly for this turn.
+                Text(stringResource(R.string.spin_to_pick), color = p.text, style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.spin_to_pick_hint), color = p.muted, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                BottleSpinner(state, s.players.map { it.name }) { state.spinDone() }
+                Spacer(Modifier.height(10.dp))
+                PlayerStrip(state, s)
+                Spacer(Modifier.height(24.dp))
+            } else {
+            TurnBanner(s)
             if (!s.solo) {
                 Spacer(Modifier.height(10.dp))
                 PlayerStrip(state, s)
@@ -347,15 +356,16 @@ fun GameScreen(state: AppState, s: Session) {
                 }
             }
             SectionTitle(stringResource(R.string.tools_title))
-            ToolRow(state, solo = s.solo)
+            ToolRow(state)
             Spacer(Modifier.height(24.dp))
+            }
         }
     }
-    if (leaving) LeaveDialog(state, s) { leaving = false }
+    if (leaving) LeaveDialog(state) { leaving = false }
 }
 
 @Composable
-private fun TurnBanner(state: AppState, s: Session) {
+private fun TurnBanner(s: Session) {
     val p = pal()
     val me = s.currentPlayerObj ?: return
     Row(
@@ -366,38 +376,36 @@ private fun TurnBanner(state: AppState, s: Session) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.your_turn, me.name), color = p.onHero, style = MaterialTheme.typography.titleLarge)
-            val lead = s.leader()
-            if (!s.solo && lead != null) {
-                Text(stringResource(R.string.leading, lead.name), color = p.onHero.copy(alpha = 0.7f), style = MaterialTheme.typography.bodyMedium)
-            }
+            Text(stringResource(R.string.turn_pick_hint), color = p.onHero.copy(alpha = 0.75f), style = MaterialTheme.typography.bodyMedium)
         }
-        Text(stringResource(R.string.pts, me.score), color = p.onHero, style = MaterialTheme.typography.titleMedium)
     }
 }
 
+/** Who is at the table. Players who already had their turn this round are dimmed. */
 @Composable
 private fun PlayerStrip(state: AppState, s: Session) {
     val p = pal()
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         s.players.forEachIndexed { i, pl ->
-            val on = pl.id == s.current
+            val on = pl.id == s.current && !s.needsSpin
+            val done = pl.id in s.playedThisRound
             Row(
                 Modifier.clip(RoundedCornerShape(50)).background(if (on) p.surface else p.surface2)
                     .border(if (on) 2.dp else 1.dp, if (on) p.primary else p.outline, RoundedCornerShape(50))
-                    .clickable { state.tool = Tool.SCORES }
+                    .clickable { state.tool = Tool.PLAYERS }
                     .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Avatar(i, pl.name, 28)
                 Spacer(Modifier.width(6.dp))
-                Text("${pl.name}  ${pl.score}", color = p.text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                Text(pl.name, color = if (done) p.muted else p.text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
             }
         }
     }
 }
 
 @Composable
-private fun LeaveDialog(state: AppState, s: Session, onClose: () -> Unit) {
+private fun LeaveDialog(state: AppState, onClose: () -> Unit) {
     val p = pal()
     AlertDialog(
         onDismissRequest = onClose,
@@ -406,11 +414,9 @@ private fun LeaveDialog(state: AppState, s: Session, onClose: () -> Unit) {
             Column {
                 Text(stringResource(R.string.end_body))
                 Spacer(Modifier.height(16.dp))
-                PrimaryButton(stringResource(if (s.solo) R.string.finish_solo else R.string.finish_game), Modifier.fillMaxWidth(), Ic.trophy) {
-                    onClose(); state.finishGame()
-                }
+                PrimaryButton(stringResource(R.string.save_exit), Modifier.fillMaxWidth(), Ic.check) { onClose(); state.saveAndExit() }
                 Spacer(Modifier.height(10.dp))
-                SecondaryButton(stringResource(R.string.save_exit), Modifier.fillMaxWidth(), Ic.check) { onClose(); state.saveAndExit() }
+                SecondaryButton(stringResource(R.string.end_no_save), Modifier.fillMaxWidth(), Ic.close) { onClose(); state.endGame() }
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) } },
@@ -418,36 +424,32 @@ private fun LeaveDialog(state: AppState, s: Session, onClose: () -> Unit) {
     )
 }
 
-// ---------------- players and scores ----------------
+// ---------------- players ----------------
 @Composable
-fun ScoresScreen(state: AppState, s: Session) {
+fun PlayersScreen(state: AppState, s: Session) {
     val p = pal()
     var renaming by remember { mutableStateOf<Player?>(null) }
     var newName by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TopBar(stringResource(R.string.players_scores), onBack = { state.tool = Tool.NONE })
+        TopBar(stringResource(R.string.players_title), stringResource(R.string.players_count, s.players.size), onBack = { state.tool = Tool.NONE })
         Column(Modifier.padding(horizontal = 20.dp)) {
             if (!s.solo) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(stringResource(R.string.order_in), s.order == TurnOrder.IN_ORDER, Modifier.weight(1f)) { state.setOrder(TurnOrder.IN_ORDER) }
-                    Chip(stringResource(R.string.order_random), s.order == TurnOrder.RANDOM, Modifier.weight(1f)) { state.setOrder(TurnOrder.RANDOM) }
-                }
+                OrderChips(s.order) { state.setOrder(it) }
                 Spacer(Modifier.height(12.dp))
             }
-            val seats = s.players.withIndex().associate { it.value.id to it.index }
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.outline, RoundedCornerShape(20.dp))) {
-                s.ranking().forEachIndexed { rank, pl ->
-                    if (rank > 0) Divider()
+                s.players.forEachIndexed { seat, pl ->
+                    if (seat > 0) Divider()
                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${rank + 1}", color = p.muted, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(26.dp))
-                        Avatar(seats[pl.id] ?: rank, pl.name, 38, ring = pl.id == s.current)
+                        Avatar(seat, pl.name, 38, ring = pl.id == s.current)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(pl.name, color = p.text, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            Text(stringResource(R.string.rank_line, pl.done, pl.skipped), color = p.muted, style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                stringResource(if (pl.id in s.playedThisRound) R.string.played_this_round else R.string.waiting_turn),
+                                color = p.muted, style = MaterialTheme.typography.labelMedium,
+                            )
                         }
-                        Text(stringResource(R.string.pts, pl.score), color = p.text, style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.width(6.dp))
                         RoundIconButton(Ic.pencil, stringResource(R.string.edit_name) + " " + pl.name, { renaming = pl; newName = pl.name })
                         if (s.players.size > 1) {
                             Spacer(Modifier.width(6.dp))
@@ -471,12 +473,12 @@ fun ScoresScreen(state: AppState, s: Session) {
                         if (add.isNotBlank()) { state.addPlayer(add); add = "" }
                     })
                 }
+            } else {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.max_players), color = p.muted, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(18.dp))
-            PrimaryButton(stringResource(if (s.solo) R.string.finish_solo else R.string.finish_game), Modifier.fillMaxWidth(), Ic.trophy) {
-                state.tool = Tool.NONE
-                state.finishGame()
-            }
+            PrimaryButton(stringResource(R.string.back_to_game), Modifier.fillMaxWidth(), Ic.playTri) { state.tool = Tool.NONE }
             Spacer(Modifier.height(28.dp))
         }
     }
@@ -495,75 +497,12 @@ fun ScoresScreen(state: AppState, s: Session) {
     }
 }
 
-// ---------------- results ----------------
-@Composable
-fun ResultsScreen(state: AppState, s: Session) {
-    val p = pal()
-    val ctx = LocalContext.current
-    val ranking = s.ranking()
-    val winners = s.winners()
-    val headline = when {
-        s.solo -> stringResource(R.string.solo_result, s.players.firstOrNull()?.score ?: 0)
-        winners.size == 1 -> stringResource(R.string.winner_is, winners[0].name)
-        else -> stringResource(R.string.winners_tie, winners.joinToString(", ") { it.name })
-    }
-    val scoresText = ranking.joinToString(", ") { "${it.name} ${it.score}" }
-    val shareText = if (s.solo) stringResource(R.string.solo_share_text, s.players.firstOrNull()?.score ?: 0)
-    else stringResource(R.string.result_share_text, winners.joinToString(" & ") { it.name }, winners.firstOrNull()?.score ?: 0, scoresText)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TopBar(stringResource(R.string.game_over), stringResource(AppState.modeName(s.mode)))
-        Column(Modifier.padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(p.hero).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Icon(Ic.trophy, null, tint = p.onHero, modifier = Modifier.size(56.dp))
-                Spacer(Modifier.height(10.dp))
-                Text(headline, style = MaterialTheme.typography.displaySmall, color = p.onHero, textAlign = TextAlign.Center)
-                if (s.solo) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        if (state.newBest) stringResource(R.string.new_best)
-                        else stringResource(R.string.solo_best, state.stats[com.crazycircle.truthordare.data.Stat.SOLO_BEST] ?: 0),
-                        color = p.onHero.copy(alpha = 0.8f), style = MaterialTheme.typography.titleMedium,
-                    )
-                }
-            }
-            if (!s.solo) {
-                SectionTitle(stringResource(R.string.final_scores))
-                val seats = s.players.withIndex().associate { it.value.id to it.index }
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(p.surface).border(1.dp, p.outline, RoundedCornerShape(20.dp))) {
-                    ranking.forEachIndexed { rank, pl ->
-                        if (rank > 0) Divider()
-                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${rank + 1}", color = p.muted, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(26.dp))
-                            Avatar(seats[pl.id] ?: rank, pl.name, 36, ring = pl in winners)
-                            Spacer(Modifier.width(10.dp))
-                            Text(pl.name, color = p.text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                            Text(stringResource(R.string.pts, pl.score), color = p.text, style = MaterialTheme.typography.titleMedium)
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(20.dp))
-            PrimaryButton(stringResource(R.string.share_result), Modifier.fillMaxWidth(), Ic.send) {
-                (ctx as? Activity)?.let { Share.text(it, shareText + "\n" + Links.SHARE_URL, whatsapp = true) }
-            }
-            Spacer(Modifier.height(10.dp))
-            SecondaryButton(stringResource(R.string.play_again_same), Modifier.fillMaxWidth(), Ic.playTri) { state.rematch() }
-            Spacer(Modifier.height(10.dp))
-            SecondaryButton(stringResource(R.string.close), Modifier.fillMaxWidth(), Ic.home) { state.leaveResults() }
-            Spacer(Modifier.height(28.dp))
-        }
-    }
-}
-
 // ---------------- tools grid ----------------
 data class ToolDef(val tool: Tool?, val label: Int, val icon: ImageVector)
 
+// The bottle is not here: in a group game every turn already starts with it.
 val TOOLS = listOf(
     ToolDef(Tool.WHEEL, R.string.tool_wheel, Ic.wheel),
-    ToolDef(Tool.BOTTLE, R.string.tool_bottle, Ic.bottle),
     ToolDef(Tool.BOX, R.string.tool_box, Ic.box),
     ToolDef(Tool.WILD, R.string.tool_wild, Ic.cards),
     ToolDef(null, R.string.tool_surprise, Ic.shuffle),
@@ -571,10 +510,10 @@ val TOOLS = listOf(
 )
 
 @Composable
-fun ToolRow(state: AppState, solo: Boolean = false) {
+fun ToolRow(state: AppState) {
     val p = pal()
     val surprise = stringResource(R.string.surprise_hint)
-    val tools = if (solo) TOOLS.filter { it.tool != Tool.BOTTLE } else TOOLS
+    val tools = TOOLS
     tools.chunked(3).forEachIndexed { r, row ->
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEachIndexed { c, t ->
@@ -584,8 +523,7 @@ fun ToolRow(state: AppState, solo: Boolean = false) {
                         .clickable {
                             if (t.tool == null) {
                                 state.toast = surprise
-                                val pool = listOf(Tool.WHEEL, Tool.BOTTLE, Tool.BOX, Tool.WILD, Tool.MINI, Tool.RAPID)
-                                state.tool = (if (solo) pool - Tool.BOTTLE else pool).random()
+                                state.tool = listOf(Tool.WHEEL, Tool.BOX, Tool.WILD, Tool.MINI, Tool.RAPID).random()
                             } else state.tool = t.tool
                             state.fx.play(Sfx.WHOOSH)
                         }

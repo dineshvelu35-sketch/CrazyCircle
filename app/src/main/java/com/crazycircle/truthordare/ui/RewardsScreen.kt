@@ -47,15 +47,15 @@ fun RewardsScreen(state: AppState) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         TopBar(stringResource(R.string.rewards_title))
         Column(Modifier.padding(horizontal = 20.dp)) {
-            // points banner
+            // streak banner
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(p.hero).padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.points, state.points), style = MaterialTheme.typography.displaySmall, color = p.onHero)
+                    Text(stringResource(R.string.streak_days, state.streak.shown(state.today)), style = MaterialTheme.typography.displaySmall, color = p.onHero)
                     Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.streak_days, state.streak.shown(state.today)), color = p.onHero.copy(alpha = 0.75f),
+                    Text(stringResource(R.string.badges_count, state.unlocked.size), color = p.onHero.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.bodyMedium)
                 }
                 Icon(Ic.trophy, null, tint = p.onHero, modifier = Modifier.size(46.dp))
