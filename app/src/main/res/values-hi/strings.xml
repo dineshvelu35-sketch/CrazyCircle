@@ -52,7 +52,7 @@
     <string name="order_bottle">बोतल घुमाइए</string>
     <string name="spin_to_pick">अगला कौन? बोतल घुमाइए</string>
     <string name="spin_to_pick_hint">उंगली से झटकिए या घुमाइए बटन दबाइए। बोतल जिसकी ओर रुकेगी, वही सच या हिम्मत चुनेगा।</string>
-    <string name="turn_pick_hint">सच, हिम्मत, या डिब्बे को तय करने दें?</string>
+    <string name="turn_pick_hint">सच या हिम्मत? आप ही तय कीजिए।</string>
     <string name="players_count">%d लोग खेल रहे हैं</string>
     <string name="played_this_round">इस राउंड में बारी हो गई</string>
     <string name="waiting_turn">बारी का इंतज़ार</string>

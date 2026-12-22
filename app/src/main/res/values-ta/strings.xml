@@ -52,7 +52,7 @@
     <string name="order_bottle">பாட்டில் சுத்துங்க</string>
     <string name="spin_to_pick">அடுத்தது யாரு? பாட்டிலைச் சுத்துங்க</string>
     <string name="spin_to_pick_hint">சுண்டி விடுங்க, இல்லைனா சுழற்று பட்டனைத் தட்டுங்க. பாட்டில் யாரைக் காட்டுதோ அவங்க உண்மையா சவாலான்னு தேர்ந்தெடுக்கணும்.</string>
-    <string name="turn_pick_hint">உண்மையா, சவாலா, இல்லை பெட்டியே முடிவு பண்ணட்டுமா?</string>
+    <string name="turn_pick_hint">உண்மையா, சவாலா? நீங்கதான் முடிவு பண்ணணும்.</string>
     <string name="players_count">%d பேர் விளையாடுறாங்க</string>
     <string name="played_this_round">இந்தச் சுற்றில் முறை முடிஞ்சது</string>
     <string name="waiting_turn">முறைக்காகக் காத்திருக்காங்க</string>

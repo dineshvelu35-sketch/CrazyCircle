@@ -53,7 +53,7 @@
     <string name="order_bottle">Spin the bottle</string>
     <string name="spin_to_pick">Who\'s next? Spin the bottle</string>
     <string name="spin_to_pick_hint">Flick it or tap Spin. Whoever it points at picks Truth or Dare.</string>
-    <string name="turn_pick_hint">Truth, dare, or let the box decide?</string>
+    <string name="turn_pick_hint">Truth or dare? Your call.</string>
     <string name="players_count">%d at the table</string>
     <string name="played_this_round">Had a turn this round</string>
     <string name="waiting_turn">Turn still to come</string>

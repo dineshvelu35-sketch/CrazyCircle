@@ -52,7 +52,7 @@
     <string name="order_bottle">బాటిల్ తిప్పండి</string>
     <string name="spin_to_pick">తర్వాత ఎవరు? బాటిల్ తిప్పండి</string>
     <string name="spin_to_pick_hint">వేలితో తిప్పండి లేదా తిప్పండి బటన్ నొక్కండి. బాటిల్ ఎవరిని చూపిస్తే వాళ్లు నిజమా, డేరా ఎంచుకోవాలి.</string>
-    <string name="turn_pick_hint">నిజమా, డేరా, లేదా బాక్స్‌నే నిర్ణయించనివ్వాలా?</string>
+    <string name="turn_pick_hint">నిజమా, డేరా? మీరే తేల్చుకోండి.</string>
     <string name="players_count">%d మంది ఆడుతున్నారు</string>
     <string name="played_this_round">ఈ రౌండ్‌లో వంతు అయిపోయింది</string>
     <string name="waiting_turn">వంతు కోసం ఎదురుచూస్తున్నారు</string>
