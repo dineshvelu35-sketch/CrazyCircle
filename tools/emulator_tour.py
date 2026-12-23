@@ -130,6 +130,16 @@ def launch():
     time.sleep(5)
 
 
+def leave_share():
+    """The system share sheet lives in our task, so relaunching alone can bring it back. Back out until it is gone."""
+    for _ in range(4):
+        back()
+        seen = " ".join(texts()).lower()
+        if "sharing" not in seen and "share with" not in seen and "nearby share" not in seen:
+            break
+    launch()
+
+
 def home():
     tap("Home", scroll=0, exact=True)
     top()
@@ -205,8 +215,7 @@ def main():
         tap("Share as picture", scroll=0)
         time.sleep(2)
         shot("06_share_sheet")
-        back()
-        launch()
+        leave_share()
     expect("back in game after sharing", ["Completed"], scroll=2)
     tap("Completed", scroll=2, exact=True)
     spin()

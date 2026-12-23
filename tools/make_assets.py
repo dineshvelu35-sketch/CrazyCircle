@@ -90,17 +90,41 @@ def draw_logo(size, round_bg):
     return img.resize((size, size), Image.LANCZOS)
 
 
+LOGO = os.path.join(ROOT, "docs", "brand", "crazycircle-logo.png")  # the user's artwork (Dec 2026)
+
+
+def logo_icon(size, round_bg):
+    """Legacy launcher icons and the store icon come straight from the supplied artwork."""
+    src = Image.open(LOGO).convert("RGBA")
+    w, h = src.size
+    side = min(w, h)
+    src = src.crop(((w - side) // 2, (h - side) // 2, (w + side) // 2, (h + side) // 2))
+    S = size * 4
+    big = src.resize((S, S), Image.LANCZOS)
+    mask = Image.new("L", (S, S), 0)
+    md = ImageDraw.Draw(mask)
+    if round_bg:
+        md.ellipse([0, 0, S - 1, S - 1], fill=255)
+    else:
+        md.rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=255)
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    out.paste(big, (0, 0), mask)
+    return out.resize((size, size), Image.LANCZOS)
+
+
 def icons():
     for dens, px in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
         d = os.path.join(RES, f"mipmap-{dens}")
         os.makedirs(d, exist_ok=True)
-        draw_logo(px, False).save(os.path.join(d, "ic_launcher.png"))
-        draw_logo(px, True).save(os.path.join(d, "ic_launcher_round.png"))
+        logo_icon(px, False).save(os.path.join(d, "ic_launcher.png"))
+        logo_icon(px, True).save(os.path.join(d, "ic_launcher_round.png"))
     os.makedirs(os.path.join(ROOT, "docs", "store"), exist_ok=True)
-    draw_logo(512, False).convert("RGB").save(os.path.join(ROOT, "docs", "store", "play-icon-512.png"))
+    Image.open(LOGO).convert("RGB").crop((0, 1, 722, 723)).resize((512, 512), Image.LANCZOS).save(
+        os.path.join(ROOT, "docs", "store", "play-icon-512.png"))
 
 
 if __name__ == "__main__":
-    sounds()
+    if "--icons" not in os.sys.argv:
+        sounds()
     icons()
     print("sounds and icons written")

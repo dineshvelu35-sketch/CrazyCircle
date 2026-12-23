@@ -215,7 +215,8 @@ def bold_truths():
                 g["bconf"].append(Item("truth", tfill(q, t), tags, 3, "", f"bc.{qi}.{ti}"))
     g["bfix"] = (bold_fixed(PB.BOLD_TRUTHS, "truth", "bf.t") + bold_fixed(PB.KIDS_TRUTHS, "truth", "bf.kt") +
                  bold_fixed(PB.COUPLE_TRUTHS, "truth", "bf.ct") + bold_fixed(PB.FRIENDS18_TRUTHS, "truth", "bf.zt") +
-                 bold_fixed(PB.COUPLE18_TRUTHS, "truth", "bf.wt"))
+                 bold_fixed(PB.COUPLE18_TRUTHS, "truth", "bf.wt") +
+                 bold_fixed(PB.HUMOUR_TRUTHS, "truth", "bf.ht"))
     return g
 
 
@@ -237,7 +238,8 @@ def bold_dares():
                 g["bact"].append(Item("dare", tuple(tpl[i].replace("{a}", a["t"][i]) for i in range(4)), tags, 3, "f", f"ba.{ti}.{ai}"))
     g["bfix"] = (bold_fixed(PB.BOLD_DARES, "dare", "bf.d") + bold_fixed(PB.KIDS_DARES, "dare", "bf.kd") +
                  bold_fixed(PB.COUPLE_DARES, "dare", "bf.cd") + bold_fixed(PB.FRIENDS18_DARES, "dare", "bf.zd") +
-                 bold_fixed(PB.COUPLE18_DARES, "dare", "bf.wd"))
+                 bold_fixed(PB.COUPLE18_DARES, "dare", "bf.wd") +
+                 bold_fixed(PB.HUMOUR_DARES, "dare", "bf.hd"))
     return g
 
 
@@ -459,7 +461,7 @@ CONTACT = re.compile(r"\b(kiss(es)?|hug|back hug|hold(ing)? (hands|{name}'s hand
                      r"lap|shoulder rub|rub {name}'s shoulders|shoulder massage|massage|tickl\w*|cheek to cheek|"
                      r"slow-dance|back to back|hands on shoulders|feed your partner|into {name}'s ear|into their ear|"
                      r"fingers through|palm|noses almost touching|piggyback|ear|jawline|knees touching|on your hand or arm|head on|"
-                     r"partner's shoulder|spa treatment|feed you|on your face|(style|brush|braid)\w* (your|{name}'s|your partner's) hair)\b",
+                     r"partner's shoulder|wrist|forehead|spa treatment|feed you|on your face|(style|brush|braid)\w* (your|{name}'s|your partner's) hair)\b",
                      re.I)
 
 

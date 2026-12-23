@@ -5,8 +5,8 @@ No line repeats in any language (checked on every build).
 
 | Type | Count | Easy | Medium | Challenging | Kids-safe | 18+ only |
 |---|---|---|---|---|---|---|
-| truth | 6450 | 3128 | 2409 | 913 | 3289 | 460 |
-| dare | 11200 | 2350 | 8456 | 394 | 9051 | 145 |
+| truth | 6450 | 3112 | 2415 | 923 | 3278 | 466 |
+| dare | 11200 | 2345 | 8444 | 411 | 9027 | 155 |
 
 **Total: 17650**
 
@@ -14,27 +14,27 @@ No line repeats in any language (checked on every build).
 
 | Deck | Hand-written truths | Hand-written dares | Truths E/M/C | Dares E/M/C |
 |---|---|---|---|---|
-| Classic | 24 | 24 | 2646/1697/505 | 1943/7239/223 |
-| Kids | 23 | 25 | 2577/548/164 | 1944/6986/121 |
-| Family | 25 | 26 | 2664/1712/518 | 1954/7249/235 |
-| Teens | 27 | 23 | 2729/1857/524 | 1958/7379/226 |
-| Friends | 26 | 23 | 2793/1937/547 | 1970/7565/227 |
-| Friends Funny | 23 | 24 | 2799/1932/543 | 1976/7560/227 |
-| Friends 18+ | 47 | 54 | 2812/2059/643 | 1992/7590/256 |
-| Best Friends | 23 | 22 | 2795/1933/546 | 1972/7562/227 |
-| College | 22 | 23 | 2768/1902/531 | 1969/7641/232 |
-| Hostel | 22 | 22 | 2751/1890/530 | 1969/7570/228 |
+| Classic | 24 | 24 | 2630/1701/511 | 1938/7222/235 |
+| Kids | 23 | 25 | 2561/553/164 | 1939/6967/121 |
+| Family | 25 | 26 | 2648/1716/524 | 1949/7232/247 |
+| Teens | 27 | 23 | 2713/1861/530 | 1953/7362/238 |
+| Friends | 26 | 23 | 2777/1941/553 | 1965/7548/239 |
+| Friends Funny | 23 | 24 | 2783/1936/549 | 1971/7543/239 |
+| Friends 18+ | 47 | 54 | 2796/2064/652 | 1987/7576/271 |
+| Best Friends | 23 | 22 | 2779/1937/552 | 1967/7545/239 |
+| College | 22 | 23 | 2752/1906/537 | 1964/7624/244 |
+| Hostel | 22 | 22 | 2735/1894/536 | 1964/7553/240 |
 | Couples Romantic | 27 | 25 | 76/119/128 | 133/369/50 |
-| Couples 18+ | 40 | 53 | 94/252/200 | 156/391/74 |
-| Party | 25 | 25 | 2733/1854/524 | 1965/7378/222 |
-| Crazy | 22 | 22 | 2653/1754/500 | 1952/7231/220 |
-| Office | 23 | 22 | 2744/1868/536 | 1968/7664/232 |
-| Travel | 23 | 22 | 2654/1753/501 | 1955/7228/220 |
+| Couples 18+ | 40 | 53 | 94/253/201 | 156/393/76 |
+| Party | 25 | 25 | 2717/1858/530 | 1960/7361/234 |
+| Crazy | 22 | 22 | 2637/1758/506 | 1947/7214/232 |
+| Office | 23 | 22 | 2728/1872/542 | 1963/7647/244 |
+| Travel | 23 | 22 | 2638/1757/507 | 1950/7211/232 |
 
 ## How each type is built
 
-- **truth**: bconf 335 of 335, bfix 89 of 89, btrait 304 of 304, easyfill 2477 of 3510, hand 413 of 413, likely 40 of 40, rate 55 of 55, topic 2737 of 2737
-- **dare**: bact 110 of 110, bfix 93 of 93, bhard 60 of 60, broast 76 of 76, cat 240 of 240, fill 6796 of 7260, hand 431 of 431, imp 160 of 160, impg 80 of 80, limit 580 of 580, obj 400 of 400, objg 150 of 150, phys 540 of 540, styg 90 of 90, tdare 820 of 820, tfun 328 of 328, topg 246 of 246
+- **truth**: bconf 335 of 335, bfix 110 of 110, btrait 304 of 304, easyfill 2456 of 3510, hand 413 of 413, likely 40 of 40, rate 55 of 55, topic 2737 of 2737
+- **dare**: bact 110 of 110, bfix 127 of 127, bhard 60 of 60, broast 76 of 76, cat 240 of 240, fill 6762 of 7260, hand 431 of 431, imp 160 of 160, impg 80 of 80, limit 580 of 580, obj 400 of 400, objg 150 of 150, phys 540 of 540, styg 90 of 90, tdare 820 of 820, tfun 328 of 328, topg 246 of 246
 
 Every deck has at least 20 truths and 20 dares written by hand for it (the `hand` group), spread over
 the three levels; the app serves those first. A hand-written card can sit in two decks when it fits both.

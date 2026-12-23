@@ -3667,6 +3667,27 @@ What's the sweetest way your partner has ever woken you up?
 Which attractive habit of your partner's do they not even know about?
 Which song makes you think of your partner in a not-so-innocent way?
 Which part of your partner's style caught your eye before you even spoke?
+What's the dumbest thing you've ever Googled?
+What's the weirdest thing you've done when you were home alone?
+Have you ever waved back at a person who was actually waving at the one behind you? What did you do next?
+What's the most embarrassing song you know every word of?
+What's the most embarrassing name you've saved a contact under?
+What's the worst gift you've ever got, and did you pretend to love it?
+What's the longest you've gone without a bath? Be honest.
+Which cartoon or film character do you secretly think you look like?
+What's the most ridiculous lie you've told to get out of plans?
+If your life came with a warning label, what would it say?
+Who here would survive the longest in a zombie movie, and who would get caught first?
+What's the funniest thing you've said while half asleep?
+What's a message you sent to the wrong person?
+What's your most useless talent? Show us.
+Which app on your phone would you hate your parents to open?
+Have you ever sent a flirty message to the wrong person? What did it say?
+Who here would you love to be stuck in a lift with, and who would you hate?
+Who here would be the worst person to set you up on a blind date, and why?
+What's the most embarrassing thing you've done to impress a crush?
+What's the funniest thing that has happened during a romantic moment between you two?
+Which of your partner's sleeping habits would you love to film and post?
 Rate {name}'s cooking out of 10. No mercy, and explain the score.
 Rate {name}'s dance moves out of 10. No mercy, and explain the score.
 Rate {name}'s singing out of 10. No mercy, and explain the score.
@@ -6427,27 +6448,6 @@ You can visit only one place this year: Munnar or Thailand? Why?
 Would you rather know every language or read your old diary aloud?
 Would you rather have hair that changes colour with your mood or take a 20-hour train journey?
 Only one for the rest of your life: mangoes or chocolate?
-You can visit only one place this year: the Andaman Islands or Paris? Why?
-Only one for the rest of your life: momos or lemon rice?
-Only one for the rest of your life: paneer or momos?
-Would you rather never feel sleepy or attend ten weddings in one month?
-Would you rather wear only one colour forever or be a famous villain?
-Would you rather read your old diary aloud or get stuck in a lift with your boss?
-Would you rather wake up at 4 am every day or be a famous cricketer?
-Would you rather live in a tree house or give a speech at a wedding where you know nobody?
-Would you rather never use a phone again or show your search history to this group?
-Would you rather sing every time you talk or be the best cook in town?
-Would you rather eat only sweet food or give up ice cream?
-Would you rather wake up at 4 am every day or get a small salary with lots of holidays?
-Would you rather never have homework again or give up ice cream?
-Which one would you never share, even with your best friend: burger or lemon rice?
-Would you rather never get stuck in traffic or go on a trip with your friends?
-Would you rather sing every time you talk or see the future?
-Which one would you never share, even with your best friend: dosa or ice cream?
-Would you rather eat only spicy food or go on a road trip with your family?
-Which one would you never share, even with your best friend: dosa or noodles?
-Which one would you never share, even with your best friend: samosa or potato chips?
-For one week you must work as a zookeeper or a magician. Which one and why?
 Do an impression of {name} until they guess it's them.
 Speak only in questions until your next turn.
 The group picks a word. Use it in every sentence for the next 3 minutes.
@@ -10716,6 +10716,40 @@ Hug your partner for 20 seconds without saying a word.
 Do your most seductive walk towards your partner, then sit next to them like nothing happened.
 Trace a heart on your partner's palm with your finger, slowly.
 Hold your partner's hand until your next turn.
+Try to touch your elbow with your tongue for 10 seconds. Everyone knows it's impossible. Try anyway.
+Let the group go through your most recent chats for three minutes.
+Let the group scroll through your camera roll for two minutes.
+Send "Will you marry me?" to the fifth chat in your Instagram DMs. No explaining until they reply.
+Post a story saying you've quit everything to become a full-time snake charmer. It stays up for an hour.
+Post a story that says "Taking applications for a life partner. Serious enquiries only." It stays up for an hour.
+Let {name} give you a light tap on the wrist for every lie you've told today. Count out loud.
+Call a friend and ask, very seriously, if they've seen your pet rock.
+Wear your socks on your hands until your next turn.
+Change your WhatsApp name to "Mummy's Little Rockstar" for 24 hours.
+Do a runway walk to the kitchen and back while everyone cheers like it's fashion week.
+Let {name} send one emoji of their choice to your crush or partner. No follow-up message allowed.
+Do your best impression of a phone battery dying.
+Narrate what {name} is doing right now like a wildlife documentary, for 30 seconds.
+Read the oldest WhatsApp message with your best friend out loud.
+Let the group write your next Instagram caption, then post a photo with it.
+Eat a snack without using your hands while everyone watches.
+Call a friend and tell them you've been picked for a reality show. Keep it going for one full minute.
+Speak only in rhymes until your next turn.
+Show the group your most-used emoji and the last chat you sent it in.
+Report live like a news reporter stuck in a storm.
+Dance like nobody's watching for 15 seconds. Everybody is watching.
+Text your mum "I've decided to become a monk" and show the group the reply.
+Explain, like a serious scientist, where all the missing socks go.
+Kiss {name} on the cheek.
+Swap a jacket, cap or watch with {name} until the game ends.
+Text your ex "I still think about your mum's cooking." Show the group.
+Let the group pick a name from your contacts. Call them, say "I dreamt about you last night" and hang up.
+Walk towards {name} in filmy slow motion and hand them a rose. Whatever is in your hand counts as a rose.
+Make up a love song about {name}'s shoes and sing it to them.
+Take your shirt off for the next five minutes.
+Kiss your partner until the chorus of your favourite song ends.
+Hum your own background music and give your partner a filmy kiss on the hand.
+Post a couple selfie with the most dramatic caption your partner can come up with.
 Name ten fruits in 20 seconds, no repeats. Miss and you go again.
 Name ten vegetables in 20 seconds, no repeats. Miss and you go again.
 Name ten animals in 20 seconds, no repeats. Miss and you go again.
@@ -17614,37 +17648,3 @@ React to winning the lottery like a pirate.
 Sell an old Nokia phone to the group like a famous poet.
 Name five fruits in 15 seconds while doing a funny walk.
 Give a cooking tip like a mosquito.
-Say the English alphabet from A to M like a superhero.
-Sell a grocery bill to the group like a strict teacher.
-Sell a cricket bat to the group like a radio jockey.
-Sell a cold cup of tea to the group like an old movie villain.
-Sell a toothbrush to the group like a pirate.
-Wake up a sleeping friend like an alien visiting Earth.
-Name five festivals in 15 seconds while clapping after every word.
-Sell a toothbrush to the group like a king giving orders.
-Sell a sticky note to the group like a yoga teacher.
-Sell an old photo album to the group like a slow-motion movie hero.
-Sell a paper boat to the group like a classical dancer.
-Say hello to everyone like an alien visiting Earth.
-Count the people in the room like a tour guide.
-Introduce yourself to the group like a tour guide.
-Name five fruits in 15 seconds with a straight face.
-Give a cooking tip like an old movie villain.
-Bargain with an auto driver like a cricket commentator.
-Name five spices in 15 seconds while pretending to be very cold.
-Name five sweets in 15 seconds while standing on your toes.
-Sell a lunch box to the group like a wrestler entering the ring.
-Sell a sticky note to the group like a cat.
-Sell a torch to the group like a sports coach.
-Sell a mirror that tells the truth to the group like a pirate.
-Name five board games in 15 seconds while balancing a book on your head.
-Sell a doormat to the group like a sports coach.
-Introduce yourself to the group like a person who just woke up.
-Count from one to twenty like a famous poet.
-Read a shopping list out loud like a tired grandmother.
-Describe your morning routine like a very old computer.
-Ask a shopkeeper for a discount like a chicken.
-Name five superheroes in 15 seconds while looking at the ceiling.
-Name five hot drinks in 15 seconds with one hand on your head.
-Sell a helmet to the group like a cartoon mouse.
-Describe what you ate yesterday like a cricket commentator.
