@@ -1,0 +1,41 @@
+com.crazycircle.truthordare.ContentTest: 18 tests, 0 failures, 0 errors
+  ok   everyCardHasOneLevelAndDecksStayInIt
+  ok   noRepeatsUntilTheDeckRunsOut
+  ok   daresNameAnotherPlayerAndSoloNeverGetsThem
+  ok   touchingDaresSayBothMustAgree
+  ok   everyModeHasCardsOfEveryType
+  ok   nonEnglishFilesAreReallyTranslated
+  ok   friends18ChallengingIsAllChallenging
+  ok   adultDecksStayInTheirLane
+  ok   everyLanguageHasEveryLineAndNoDuplicates
+  ok   exactCounts
+  ok   kidsModeOnlyGetsKidSafeItems
+  ok   challengingIsOnlyTheBoldStuff
+  ok   everyDeckHasItsOwnTwentyTruthsAndTwentyDares
+  ok   noHedgingInsideCards
+  ok   nothingUnsafeInEnglish
+  ok   eighteenPlusCardsCarryOneLetterAndNoOtherDeckDrawsThem
+  ok   easyLevelGivesEasyCards
+  ok   handWrittenCardsComeFirst
+com.crazycircle.truthordare.MultiplayerTest: 14 tests, 0 failures, 0 errors
+  ok   bottleTurnStartsUnspunAndTheGameNeverEnds
+  ok   fairPickNeverChoosesTheCurrentPlayer
+  ok   removingTheCurrentPlayerMidSpinPassesTheTurnOn
+  ok   oldSingleGameSavesStillLoad
+  ok   multiplayerGameSurvivesSaveAndLoad
+  ok   addRenameAndRemovePlayers
+  ok   theWheelSpinsEveryTurnAndStaysFair
+  ok   savedGamesKeepNewestFirstAndCap
+  ok   randomOrderActuallyVaries
+  ok   soloKeepsTheSamePlayerAndNeverSpins
+  ok   fairRandomForEveryGroupSize
+  ok   version2SavesLoadAndFinishedOnesAreDropped
+  ok   drawingACardCountsAsSpun
+  ok   twoOfTheSameInARowForcesTheOther
+com.crazycircle.truthordare.RulesTest: 5 tests, 0 failures, 0 errors
+  ok   listsSurviveSaveAndLoad
+  ok   streakGrowsBreaksAndKeepsBest
+  ok   dayNumberUsesLocalMidnight
+  ok   cardKeysAreStable
+  ok   achievementsUnlockOnceAtTheirTarget
+TOTAL: 37 tests, 0 failures, 0 errors
