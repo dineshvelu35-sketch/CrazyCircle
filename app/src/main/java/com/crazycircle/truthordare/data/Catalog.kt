@@ -113,7 +113,22 @@ class Catalog(
     /** Strict audience filter: a card fits a deck only if it carries one of the deck's letters. */
     fun fitsMode(i: Int, mode: Mode): Boolean = masks[i] and mode.mask != 0
 
-    /** Returns an index, or -1 if nothing fits. Avoids [seen] until every candidate has been seen. */
+    /** Template family of a composed card ("bt.0" for every "rate X out of 10"); hand-written cards have none. */
+    fun family(i: Int): String? {
+        val k = keys[i]
+        if (k.startsWith("h.") || k.startsWith("bf.")) return null
+        val cut = k.lastIndexOf('.')
+        return if (cut > 0) k.substring(0, cut) else null
+    }
+
+    /** Every card a deck can deal for this type and level. */
+    fun candidates(type: CType, mode: Mode, level: Level, group: Boolean): List<Int> =
+        ofType(type).filter { fitsMode(it, mode) && levelMatches(levels[it].toInt(), level) && (group || !needsName(it)) }
+
+    /**
+     * Returns an index, or -1 if nothing fits. Avoids [seen] until every candidate has been seen, and avoids
+     * template families in [recentFamilies] so the same kind of line doesn't come twice in a short run.
+     */
     fun pick(
         type: CType,
         mode: Mode,
@@ -122,6 +137,7 @@ class Catalog(
         rnd: Random,
         rapidOnly: Boolean = false,
         group: Boolean = true,
+        recentFamilies: Set<String> = emptySet(),
     ): Int {
         val effective = level
         // Strict: every card has exactly one level and a deck only ever deals cards of the level picked.
@@ -148,7 +164,8 @@ class Catalog(
             pool = pool.filter { isFunny(it) }.ifEmpty { pool }
         }
         val fresh = pool.filter { it !in seen }
-        val from = fresh.ifEmpty { pool }
+        val varied = fresh.filter { family(it).let { f -> f == null || f !in recentFamilies } }
+        val from = varied.ifEmpty { fresh }.ifEmpty { pool }
         return from[rnd.nextInt(from.size)]
     }
 

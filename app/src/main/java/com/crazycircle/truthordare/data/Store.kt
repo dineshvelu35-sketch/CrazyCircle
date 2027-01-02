@@ -220,6 +220,20 @@ class Store(ctx: Context) {
         get() = prefs.getLong("current_session", -1)
         set(v) = prefs.edit().putLong("current_session", v).apply()
 
+    /**
+     * Cards already played, across every game, so a new game doesn't start with the same cards again.
+     * Stored as indices with the catalog size they belong to; a new content build starts a fresh history.
+     */
+    fun loadPlayed(catalogSize: Int): LinkedHashSet<Int> {
+        if (prefs.getInt("played_sig", -1) != catalogSize) return LinkedHashSet()
+        val raw = prefs.getString("played", "") ?: ""
+        return raw.split(',').mapNotNullTo(LinkedHashSet()) { it.toIntOrNull() }
+    }
+
+    fun savePlayed(catalogSize: Int, played: Collection<Int>) {
+        prefs.edit().putInt("played_sig", catalogSize).putString("played", played.joinToString(",")).apply()
+    }
+
     fun resetProgress() {
         val keep = listOf("theme", "lang", "sound", "vibration", "timer", "level",
             "adult_ok", "players", "customs", "turn_order", "sessions", "current_session")

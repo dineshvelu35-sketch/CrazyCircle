@@ -27,10 +27,10 @@ class ContentTest {
 
     @Test fun exactCounts() {
         // Only two kinds of card now: Truth deals truths, Dare deals dares.
-        assertEquals(6450, cat.ofType(CType.TRUTH).size)
-        assertEquals(11200, cat.ofType(CType.DARE).size)
-        assertEquals(17650, cat.size)
-        println("COUNTS truth=6450 dare=11200 total=${cat.size}")
+        assertEquals(10450, cat.ofType(CType.TRUTH).size)
+        assertEquals(15200, cat.ofType(CType.DARE).size)
+        assertEquals(25650, cat.size)
+        println("COUNTS truth=10450 dare=15200 total=${cat.size}")
     }
 
     @Test fun everyLanguageHasEveryLineAndNoDuplicates() {
@@ -248,6 +248,29 @@ class ContentTest {
             for (t in listOf(CType.TRUTH, CType.DARE)) {
                 val n = cat.ofType(t).count { cat.fitsMode(it, mode) && cat.levels[it].toInt() == 3 }
                 assertTrue("$mode has only $n Challenging $t", n >= 40)
+            }
+        }
+    }
+
+    @Test fun nothingRepeatsUntilThePoolRunsOut() {
+        val rnd = Random(11)
+        for ((mode, t) in listOf(Mode.CLASSIC to CType.TRUTH, Mode.TRAVEL to CType.DARE, Mode.FRIENDS_18 to CType.TRUTH)) {
+            val pool = cat.candidates(t, mode, Level.MEDIUM, true)
+            val played = LinkedHashSet<Int>()
+            repeat(pool.size) {
+                val i = cat.pick(t, mode, Level.MEDIUM, played, rnd, recentFamilies = emptySet())
+                assertTrue("$mode $t repeated card $i after ${played.size} of ${pool.size}", played.add(i))
+            }
+            assertTrue("$mode $t pool only ${pool.size}", pool.size >= 150)
+        }
+    }
+
+    @Test fun everyDeckGotItsNewCards() {
+        for (m in Mode.decks) {
+            val deck = m.name.lowercase()
+            for (t in listOf("t", "d")) {
+                val n = cat.keys.count { it.startsWith("h.$deck.$t") }
+                assertTrue("$deck $t has only $n hand-written cards", n >= 270)
             }
         }
     }

@@ -21,12 +21,20 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import p_truth as PT, p_dare as PD, p_daily as PY  # noqa: E402
 import h1_classic_kids_family_teens as H1, h2_friends as H2, h3_college_hostel_couples as H3, h4_party_crazy_office_travel as H4, h5_more as H5  # noqa: E402,E501
 import named_dares as ND
-import p_bold as PB  # noqa: E402
+import p_bold as PB
+import more as MORE6  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 OUT = os.path.join(ROOT, "app", "src", "main", "assets", "content")
 LANGS = ("en", "ta", "te", "hi")
-TARGET = {"truth": 6450, "dare": 11200}   # 17,650 in all. Funny acts and group games are dares now.
+BASE_TARGET = {"truth": 6450, "dare": 11200}   # v1.5 totals; v1.6 adds the more/ cards on top
+
+
+def _more_count(typ):
+    return sum(len([l for l in t.get(typ, "").strip().splitlines() if l.strip()]) for t in MORE6.tables().values())
+
+
+TARGET = {t: BASE_TARGET[t] + _more_count(t) for t in BASE_TARGET}   # 17,650 in all. Funny acts and group games are dares now.
 
 BITS = {c: 1 << i for i, c in enumerate("KFTCHRLPXOVYZBMQ")}
 GEN = set("KFTCHRPXOVYBQ")
@@ -129,7 +137,8 @@ def hand_rows():
     """Every hand-written line as (deck, type, parts), after the fixes in named_dares.py: dares name another
     player ({name}), confessions filed as dares become truths, actions filed as truths become dares."""
     rows = []
-    for table in [m.HAND for m in (H1, H2, H3, H4)] + [H5.MORE]:
+    tables = [(m.HAND, True) for m in (H1, H2, H3, H4)] + [(H5.MORE, True), (MORE6.tables(), False)]
+    for table, fix in tables:   # the v1.6 more/ cards are written clean, so the old fixes never touch them
         for deck, d in table.items():
             for typ in ("truth", "dare"):
                 for line in [l for l in d.get(typ, "").strip().splitlines() if l.strip()]:
@@ -137,6 +146,9 @@ def hand_rows():
                     if len(parts) not in (5, 6):
                         raise SystemExit(f"bad hand line: {line}")
                     en, t = parts[0], typ
+                    if not fix:
+                        rows.append((deck, t, parts))
+                        continue
                     for old, new in list(ND.NAMED.items()) + list(ND.REWORD.items()):
                         if t == "dare" and en.startswith(old.rstrip(".")[:60]):
                             parts[:4] = [x.strip().replace("{p}", "{name}") for x in new.split(" | ")]
@@ -512,6 +524,11 @@ def main():
             for its in groups.values():
                 for it in its:
                     it.type = "dare"
+        # Hand-written lines win: a composed line that reads the same as one (in any language) is dropped.
+        handtext = [set(it.text[k] for it in groups.get("hand", [])) for k in range(4)]
+        for gname in list(groups):
+            if gname != "hand":
+                groups[gname] = [it for it in groups[gname] if not any(it.text[k] in handtext[k] for k in range(4))]
         items = pick(groups, fixed, filler, TARGET[typ], seed)
         # Challenging is only the bold stuff: hand-written cards and the v1.4 pools. Older template cards that
         # sat at level 3 (sell a torch, invent a festival) are Medium now. 18+ topic cards keep their level.

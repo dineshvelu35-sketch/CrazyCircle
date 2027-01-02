@@ -75,6 +75,21 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     fun loadContent() {
         repo.load(ContentRepo.contentLang(langPref))
         catalog = repo.catalog
+        catalog?.let { played = store.loadPlayed(it.size) }
+    }
+
+    /** Cards dealt in any game so far. Nothing repeats until a deck's pool for that level runs out. */
+    private var played: LinkedHashSet<Int> = LinkedHashSet()
+
+    private fun remember(c: Catalog, i: Int, type: CType, mode: Mode, level: Level, group: Boolean) {
+        if (i in played) {
+            // The pool ran out: start its cycle again, but keep everything else remembered.
+            played.removeAll(c.candidates(type, mode, level, group).toSet())
+        }
+        played.remove(i)
+        played.add(i)
+        while (played.size > MAX_PLAYED) played.remove(played.first())
+        store.savePlayed(c.size, played)
     }
 
     val today: Long get() = ContentRepo.today()
@@ -256,11 +271,13 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
         val c = catalog ?: return null
         // Truth deals truths, Dare deals dares. Nothing else.
         val type = if (kind == "truth") CType.TRUTH else CType.DARE
-        val i = c.pick(type, mode, level, seen, rnd, rapid, group = group)
+        val recent = session?.seen?.takeLast(RECENT_FAMILIES)?.mapNotNull { c.family(it) }?.toSet() ?: emptySet()
+        val i = c.pick(type, mode, level, seen + played, rnd, rapid, group = group, recentFamilies = recent)
         if (i < 0) {
             toast = ctx.getString(R.string.no_cards_level)
             return null
         }
+        remember(c, i, type, mode, level, group)
         return Card(c.typeOf(i).code, i)
     }
 
@@ -460,6 +477,8 @@ class AppState(private val ctx: Context, val store: Store, val repo: ContentRepo
     fun confirmAdult() { adultOk = true; store.adultOk = true }
 
     companion object {
+        const val MAX_PLAYED = 12000
+        const val RECENT_FAMILIES = 6
         fun wildRes(w: Int): Int = when (w) {
             1 -> R.string.wild_1; 2 -> R.string.wild_2; 3 -> R.string.wild_3; 4 -> R.string.wild_4
             5 -> R.string.wild_5; 6 -> R.string.wild_6; 7 -> R.string.wild_7; 8 -> R.string.wild_8
